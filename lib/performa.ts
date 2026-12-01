@@ -2,7 +2,7 @@ import { sheetsApi } from './sheets-api';
 import type { Performa, Peringkat } from './performa-types';
 import { bulanAktivitas, rankSnapshot, todayJkt } from './performa-calc';
 import { rapikanPerforma } from './sales-brand';
-import { simpanArsip } from './performa-arsip';
+import { bacaArsip, simpanArsip } from './performa-arsip';
 import { bacaTabel, kolomCair, TAB_CAIR, TAB_OI, type Tabel } from './tarikan-data';
 import { bulanData } from './performa-kosong';
 import { bacaBlokSheet, gabungBlok } from './blok-sheet';
@@ -160,6 +160,15 @@ export async function savePerforma(data: Performa) {
   // sudah masuk: diabaikan supaya tidak menimpa data bulan berjalan
   if (lama && bulanData(data) && bulanData(lama) && bulanData(data) < bulanData(lama)) {
     console.warn('Kiriman dari file pantauan bulan lalu diabaikan.', JSON.stringify({ updated: data.updated, bulan: data.bulan, lama: lama.updated, lamaBulan: lama.bulan }));
+    // Tidak menimpa data bulan berjalan, tapi kalau isinya lebih baru dari arsip bulan itu (mis. data tanggal terakhir
+    // baru terkirim setelah bulan berganti), perbarui arsip bulan itu saja.
+    try {
+      const b = bulanData(data);
+      const arsipLama = await bacaArsip<Performa>(b, 'performa');
+      if (isiSales(data) && bolehArsip(data) && String(data.updated || '') > String(arsipLama?.updated || '')) {
+        if (await arsipkan(data)) console.info('Arsip bulan', b, 'diperbarui dari kiriman terbaru.', JSON.stringify({ updated: data.updated, arsipSebelumnya: arsipLama?.updated }));
+      }
+    } catch (err) { console.error('Gagal memperbarui arsip bulan lalu:', err); }
     return { before: undefined, after: undefined, dilewati: true as const, alasan: 'bulan-lalu' as const };
   }
   // Bulan berganti: simpan dulu data bulan sebelumnya (termasuk daftar konsumen, konsumen cair, data OI) ke arsip
