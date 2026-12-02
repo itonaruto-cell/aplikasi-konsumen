@@ -1,5 +1,6 @@
 import { sheetsApi } from './sheets-api';
 import { appendRows, readRows, updateRowById } from './sheet-store';
+import { TAB_NO_AKTIF, petaHp, timpaHp, type PetaHp } from './no-hp-aktif';
 
 // Koreksi data konsumen oleh owner (kecamatan, kelurahan, maps, no HP, dan kolom lain).
 // Database konsumen aslinya (tab Sheet1) TIDAK diubah: koreksi disimpan terpisah di tab KOREKSI_KONSUMEN
@@ -96,10 +97,24 @@ export function terapkan(head: string[], rows: unknown[][], peta: PetaKoreksi): 
 }
 
 /* ---------- Database konsumen asli (Sheet1) ---------- */
+// NO HP ditimpa dari tab "NO KONSUMEN AKTIF" (daftar yang benar). Gagal membaca tab itu = pakai Sheet1 apa adanya.
+let cacheHp: { at: number; peta: PetaHp } | null = null;
+async function bacaPetaHp(): Promise<PetaHp | null> {
+  if (cacheHp && Date.now() - cacheHp.at < 60_000) return cacheHp.peta;
+  try {
+    const res = await sheetsApi().spreadsheets.values.get({ spreadsheetId: process.env.GOOGLE_SHEET_ID, range: `'${TAB_NO_AKTIF}'!A1:C` });
+    cacheHp = { at: Date.now(), peta: petaHp((res.data.values || []) as unknown[][]) };
+    return cacheHp.peta;
+  } catch (err) { console.error('Gagal membaca tab NO KONSUMEN AKTIF:', err); return cacheHp?.peta ?? null; }
+}
+
 export async function bacaDatabase(): Promise<{ head: string[]; rows: unknown[][] }> {
-  const res = await sheetsApi().spreadsheets.values.get({
-    spreadsheetId: process.env.GOOGLE_SHEET_ID, range: DATA_RANGE,
-  });
+  const [res, peta] = await Promise.all([
+    sheetsApi().spreadsheets.values.get({ spreadsheetId: process.env.GOOGLE_SHEET_ID, range: DATA_RANGE }),
+    bacaPetaHp(),
+  ]);
   const values = (res.data.values || []) as unknown[][];
-  return { head: (values[0] || []).map((h) => String(h || '').trim()), rows: values.slice(1) };
+  const head = (values[0] || []).map((h) => String(h || '').trim());
+  const rows = values.slice(1);
+  return { head, rows: peta ? timpaHp(head, rows, peta) : rows };
 }
