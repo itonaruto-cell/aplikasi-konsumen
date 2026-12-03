@@ -446,7 +446,7 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
     <div className="min-h-dvh bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-50"
       style={{ fontFamily: 'var(--font-instrument), system-ui, sans-serif' }}
       onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-      <div className="mx-auto max-w-xl overflow-x-clip pb-[calc(84px+env(safe-area-inset-bottom))]">
+      <div className={`mx-auto max-w-xl overflow-x-clip pb-[calc(84px+env(safe-area-inset-bottom))] ${page === 'cari' ? 'lg:max-w-6xl' : ''}`}>
         {/* Header menempel di atas */}
         <header className="sticky top-0 z-30 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur dark:bg-neutral-950/95">
           <div className={`flex items-center justify-between gap-2 pl-4 pr-1.5 pt-2 ${page === 'pantau' ? '' : 'border-b border-neutral-200 pb-2 dark:border-neutral-800'}`}>
