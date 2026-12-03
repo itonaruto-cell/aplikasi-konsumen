@@ -103,13 +103,25 @@ function Highlight({ text, q }: { text: string; q: string }) {
   );
 }
 
+// Layar lebar (tablet landscape / desktop): daftar di kiri, detail di kanan
+function useLebar() {
+  const [l, setL] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia('(min-width: 1024px)');
+    const f = () => setL(m.matches);
+    f(); m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return l;
+}
+
 /* ---------- Lembar bawah (bottom sheet) bergaya sama dengan Performa ---------- */
 function BottomSheet({ onClose, children, z = 'z-40' }: { onClose: () => void; children: ReactNode; z?: string }) {
   useOverlay(true, onClose);
   return (
-    <div className={`fixed inset-0 ${z} flex items-end justify-center bg-black/40`} onClick={onClose}>
+    <div className={`fixed inset-0 ${z} flex items-end justify-center bg-black/40 lg:items-center`} onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90dvh] w-full max-w-xl flex-col rounded-t-3xl bg-white pt-3 text-neutral-900 dark:bg-neutral-900 dark:text-neutral-50">
+        className="flex max-h-[90dvh] w-full max-w-xl flex-col rounded-t-3xl bg-white pt-3 lg:max-h-[85dvh] lg:rounded-3xl text-neutral-900 dark:bg-neutral-900 dark:text-neutral-50">
         <div className="mx-auto mb-3 h-1.5 w-10 shrink-0 rounded-full bg-neutral-300 dark:bg-neutral-700" />
         {children}
       </div>
@@ -119,6 +131,7 @@ function BottomSheet({ onClose, children, z = 'z-40' }: { onClose: () => void; c
 
 export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKey?: number }) {
   const isOwner = me.role === 'owner';
+  const lebar = useLebar();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -286,7 +299,8 @@ export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKe
     : 'border-neutral-300 dark:border-neutral-700'}`;
 
   return (
-    <div className="pb-6">
+    <div className="pb-6 lg:grid lg:grid-cols-[minmax(360px,420px)_minmax(0,1fr)]">
+      <div className="min-w-0 lg:border-r lg:border-neutral-200 lg:dark:border-neutral-800">
       {/* Kotak cari menempel di bawah header */}
       <div className="sticky top-[calc(env(safe-area-inset-top)+57px)] z-20 bg-white/95 px-4 pb-3 pt-3 backdrop-blur dark:bg-neutral-950/95">
         <div className="relative">
@@ -391,7 +405,7 @@ export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKe
               const isSaved = saved.includes(rowId(r));
               return (
                 <li key={rowId(r) + i} className="border-b border-neutral-200 dark:border-neutral-800">
-                  <button onClick={() => openDetail(r)} className="flex min-h-[68px] w-full items-center gap-3 px-4 py-3 text-left active:bg-neutral-50 dark:active:bg-neutral-900">
+                  <button onClick={() => openDetail(r)} className={`flex min-h-[68px] w-full items-center gap-3 px-4 py-3 text-left active:bg-neutral-50 dark:active:bg-neutral-900 ${lebar && selected && rowId(selected) === rowId(r) ? 'bg-neutral-100 dark:bg-neutral-900' : ''}`}>
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-sm font-bold dark:bg-neutral-800">{initials(nm)}</span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2">
@@ -416,6 +430,7 @@ export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKe
           <p className="px-4 py-4 text-center text-sm text-neutral-500">Menampilkan 100 dari {filtered.length}. Ketik lebih spesifik untuk mempersempit.</p>
         )}
       </section>
+      </div>
 
       {/* Pilihan filter */}
       {openFilter && (() => {
@@ -475,9 +490,8 @@ export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKe
         const dikoreksi = koreksiDari(r);
         const kosong = isiBaris(r).filter(([, v]) => !String(v).trim()).length;
         const action = 'flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-neutral-100 text-[13px] font-semibold active:scale-95 dark:bg-neutral-800';
-        return (
-          <BottomSheet onClose={() => setSelected(null)}>
-            <div className="overflow-y-auto overscroll-contain px-5 pb-[calc(env(safe-area-inset-bottom)+24px)]">
+        const body = (
+            <div className="overflow-y-auto overscroll-contain px-5 pb-[calc(env(safe-area-inset-bottom)+24px)] lg:pb-6">
               <div className="flex items-center gap-3">
                 <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-lg font-bold text-white dark:bg-white dark:text-neutral-900">{initials(nm)}</span>
                 <div className="min-w-0 flex-1">
@@ -562,9 +576,9 @@ export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKe
                 <div><p className="text-[13px] text-neutral-300">Tenor</p><p className="text-lg font-bold">{pick(r, 'TENOR') ? `${pick(r, 'TENOR')} bulan` : '-'}</p></div>
               </div>
 
-              <dl className="mt-4 divide-y divide-neutral-200 dark:divide-neutral-800">
+              <dl className="mt-4 divide-y divide-neutral-200 dark:divide-neutral-800 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:divide-y-0">
                 {isiBaris(r).filter(([k, v]) => v && !hidden.includes(k.trim().toUpperCase())).map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-4 py-2.5 text-sm">
+                  <div key={k} className="flex justify-between gap-4 py-2.5 text-sm lg:border-b lg:border-neutral-200 lg:dark:border-neutral-800">
                     <dt className="shrink-0 text-neutral-500">{k}</dt>
                     <dd className="break-all text-right font-medium">
                       {v}
@@ -574,9 +588,17 @@ export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKe
                 ))}
               </dl>
             </div>
-          </BottomSheet>
         );
+        // Layar lebar: panel di kanan daftar (menempel, bisa digulir sendiri); layar sempit: lembar bawah
+        return lebar ? (
+          <aside className="sticky top-[calc(env(safe-area-inset-top)+57px)] h-[calc(100dvh-57px-84px-env(safe-area-inset-top))] min-w-0 overflow-y-auto overscroll-contain pt-4">{body}</aside>
+        ) : <BottomSheet onClose={() => setSelected(null)}>{body}</BottomSheet>;
       })()}
+      {lebar && !selected && (
+        <aside className="sticky top-[calc(env(safe-area-inset-top)+57px)] flex h-[calc(100dvh-57px-84px-env(safe-area-inset-top))] items-center justify-center px-8 text-center text-neutral-500">
+          <p className="text-[15px]">Pilih konsumen di daftar untuk melihat detailnya di sini.</p>
+        </aside>
+      )}
 
       {ubah && (
         <UbahData r={ubah} onClose={() => setUbah(null)}
