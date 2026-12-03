@@ -443,10 +443,10 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
 
   return (
     <OverlayCtx.Provider value={registerOverlay}>
-    <div className="min-h-dvh bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-50"
+    <div className="min-h-dvh bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-50 lg:pl-24"
       style={{ fontFamily: 'var(--font-instrument), system-ui, sans-serif' }}
       onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-      <div className={`mx-auto max-w-xl overflow-x-clip pb-[calc(84px+env(safe-area-inset-bottom))] ${page === 'cari' ? 'lg:max-w-6xl' : ''}`}>
+      <div className={`mx-auto max-w-xl overflow-x-clip pb-[calc(84px+env(safe-area-inset-bottom))] lg:pb-8 ${page === 'cari' ? 'lg:max-w-6xl' : 'lg:max-w-5xl'}`}>
         {/* Header menempel di atas */}
         <header className="sticky top-0 z-30 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur dark:bg-neutral-950/95">
           <div className={`flex items-center justify-between gap-2 pl-4 pr-1.5 pt-2 ${page === 'pantau' ? '' : 'border-b border-neutral-200 pb-2 dark:border-neutral-800'}`}>
@@ -523,14 +523,14 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
           </div>
         </div>
       )}
-      <nav aria-label="Menu utama" className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/95">
-        <div className="mx-auto grid max-w-xl" style={{ gridTemplateColumns: `repeat(${NAV.length}, minmax(0, 1fr))` }}>
+      <nav aria-label="Menu utama" className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/95 lg:inset-x-auto lg:inset-y-0 lg:left-0 lg:flex lg:w-24 lg:items-center lg:border-r lg:border-t-0 lg:pb-0">
+        <div className="mx-auto grid max-w-xl lg:flex lg:w-full lg:max-w-none lg:flex-col lg:gap-1" style={{ gridTemplateColumns: `repeat(${NAV.length}, minmax(0, 1fr))` }}>
           {NAV.map(([k, icon, label]) => {
             const on = k === page || (k === 'saya' && (page === 'aktivitas' || page === 'bahan' || page === 'insentif' || page === 'inject' || page === 'juara' || page === 'laporan' || page === 'prospek' || page === 'sinkron' || page === 'sk' || page === 'kesehatan' || page === 'banding' || page === 'pdf' || page === 'report' || page === 'proyeksi' || page === 'mutasi' || page === 'surat' || page === 'alatpdf' || page === 'bcp' || page === 'targetma'));
             return (
               <button key={k} onClick={() => (k === page ? window.scrollTo({ top: 0, behavior: 'smooth' }) : goNav(k))}
                 aria-current={on ? 'page' : undefined}
-                className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs ${on ? 'font-bold text-neutral-900 dark:text-white' : 'font-medium text-neutral-500 dark:text-neutral-400'}`}>
+                className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs lg:min-h-[72px] lg:w-full ${on ? 'font-bold text-neutral-900 dark:text-white' : 'font-medium text-neutral-500 dark:text-neutral-400'}`}>
                 <span className={`flex h-8 items-center justify-center rounded-full transition ${NAV.length > 5 ? 'w-12' : 'w-14'} ${on ? 'bg-neutral-200/80 dark:bg-neutral-800' : ''}`}>
                   <Ico n={icon} className="h-[22px] w-[22px]" sw={on ? 2.2 : 1.9} />
                 </span>

@@ -362,7 +362,7 @@ function BrandTab({ c, b, push, bulan, lama, extra, onInject, onTargetMa }: { c:
   const tanpa0 = (v: number | null) => (isNum(v) ? v : null);
 
   return (
-    <>
+    <div className="lg:columns-2 lg:gap-6 lg:[&>*]:break-inside-avoid">
       <Hero title={`${B.label.toUpperCase()} · ${bulan.toUpperCase()}`}
         amount={tot.amount as Sales | null} unit={tot.unit as Sales | null} today={c.today} b={b} lama={lama} lbl={labelLalu(c.data.updated)}
         onCair={() => push({ t: 'cair', brand: b })} />
@@ -568,7 +568,7 @@ function BrandTab({ c, b, push, bulan, lama, extra, onInject, onTargetMa }: { c:
         <Kosong art={b === 'mobilku' ? 'mobil' : 'motor'} title="Tabel lengkap belum dikirim"
           text="Channel, order in, dan SOA muncul setelah Apps Script terbaru (Code.gs) terpasang dan mengirim data." />
       )}
-    </>
+    </div>
   );
 }
 
