@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { bolehHapus, cekBentrok, pengubah } from '../../../lib/form-akses';
 import { sesiProspek } from '../../../lib/prospek-store';
 import { rapikanEntertain } from '../../../lib/entertain-types';
 import { MAKS_JSON_ENT, semuaEntertain, tambahEntertain, ubahEntertain } from '../../../lib/entertain-store';
@@ -35,7 +36,9 @@ export async function POST(req: NextRequest) {
   const oleh = x!.aku || x!.s.name || x!.s.email;
   try {
     const lama = (await semuaEntertain()).find((y) => y.id === s.id);
-    const baru = lama ? { ...s, dibuat: lama.dibuat, oleh: lama.oleh, diubah: now } : { ...s, dibuat: now, diubah: now, oleh };
+    const bentrok = lama ? cekBentrok(x!, s, lama) : null;
+    if (bentrok) return NextResponse.json({ error: bentrok, bentrok: true }, { status: 409 });
+    const baru = lama ? { ...s, dibuat: lama.dibuat, oleh: lama.oleh, diubah: now, diubahOleh: pengubah(x!) } : { ...s, dibuat: now, diubah: now, oleh, diubahOleh: pengubah(x!) };
     if (JSON.stringify(baru).length > MAKS_JSON_ENT) return NextResponse.json({ error: 'Isi form terlalu panjang.' }, { status: 413 });
     if (lama) await ubahEntertain(baru); else await tambahEntertain(baru);
     return NextResponse.json({ ok: true, entertain: baru });
@@ -46,12 +49,13 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const { gagal } = await akses(req);
+  const { x, gagal } = await akses(req);
   if (gagal) return gagal;
   const id = req.nextUrl.searchParams.get('id') || '';
   try {
     const s = (await semuaEntertain()).find((y) => y.id === id);
     if (!s) return NextResponse.json({ error: 'Form tidak ditemukan.' }, { status: 404 });
+    if (!bolehHapus(x!, s)) return NextResponse.json({ error: 'Hanya pembuat form, SPV, atau owner yang boleh menghapus.' }, { status: 403 });
     await ubahEntertain(s, 'hapus');
     return NextResponse.json({ ok: true });
   } catch (err) {
