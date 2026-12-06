@@ -5,7 +5,7 @@
 export type FotoSurat = { id: string; ket: string };
 export type LampiranSurat = { judul: string; foto: FotoSurat[] };
 export type Surat = {
-  id: string; dibuat: string; diubah: string; oleh: string;
+  id: string; dibuat: string; diubah: string; oleh: string; diubahOleh?: string;
   template: string;
   judul: string;             // kop; boleh beberapa baris
   perihal: string;           // perihal / nama file
@@ -556,7 +556,7 @@ export function rapikanSurat(x: unknown): Surat {
   });
   t.lampiran.forEach((judul, i) => { if (!lampiran[i]) lampiran[i] = { judul, foto: [] }; });
   return {
-    id: str(o.id, 80), dibuat: str(o.dibuat, 40), diubah: str(o.diubah, 40), oleh: str(o.oleh, 120),
+    id: str(o.id, 80), dibuat: str(o.dibuat, 40), diubah: str(o.diubah, 40), oleh: str(o.oleh, 120), diubahOleh: str(o.diubahOleh, 200),
     template: t.id,
     judul: str(o.judul, 300) || t.judul,
     perihal: str(o.perihal, 300), perihalOtomatis: o.perihalOtomatis !== false,
