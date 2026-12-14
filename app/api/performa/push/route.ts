@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse, after as diBelakang, type NextRequest } from 'next/server';
 import { secretOk } from '../../../../lib/secret';
 import { savePerforma } from '../../../../lib/performa';
 import { listSubs, sameName, sendMany } from '../../../../lib/notif';
@@ -7,6 +7,7 @@ import type { Performa } from '../../../../lib/performa-types';
 import { notifInjectP3 } from '../../../../lib/notif-inject';
 import { rapikanKalauPenuh, terlaluBesar } from '../../../../lib/rapikan-sheet';
 import { pindahKalauDiminta } from '../../../../lib/pindah-master';
+import { backupKalauPerlu } from '../../../../lib/jaga-sheet';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -68,6 +69,8 @@ export async function POST(req: NextRequest) {
     } catch (err) { console.error('Notifikasi peringkat gagal:', err); }
     // Notifikasi "waktunya inject P3" saat visit prioritas sebuah brand mencapai 80%
     try { notif += await notifInjectP3(hasil.data); } catch (err) { console.error('Notifikasi inject P3 gagal:', err); }
+    // Backup mingguan MASTER ke file cadangan, di belakang layar (tidak menahan balasan ke Apps Script)
+    diBelakang(() => backupKalauPerlu());
     return NextResponse.json({ ok: true, orang: data.orang.length, notif });
   } catch (err) {
     console.error('Gagal menyimpan performa:', err);
