@@ -5,8 +5,10 @@ import { listSubs, sameName, sendMany } from '../../../../lib/notif';
 import { notifMove, rankMoves } from '../../../../lib/performa-calc';
 import type { Performa } from '../../../../lib/performa-types';
 import { notifInjectP3 } from '../../../../lib/notif-inject';
+import { rapikanKalauPenuh } from '../../../../lib/rapikan-sheet';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 
 const MAX_BYTES = 500_000;
 
@@ -35,7 +37,13 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const hasil = await savePerforma(data);
+    let hasil;
+    try { hasil = await savePerforma(data); }
+    catch (err) {
+      // File Sheets utama penuh → rapikan otomatis (baris/kolom kosong & foto visit lama), lalu coba sekali lagi
+      if (!(await rapikanKalauPenuh(err))) throw err;
+      hasil = await savePerforma(data);
+    }
     const { before, after } = hasil;
     if (hasil.dilewati) {
       return NextResponse.json({ ok: true, dilewati: true, pesan: hasil.alasan === 'bulan-lalu'
