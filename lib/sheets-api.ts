@@ -69,6 +69,9 @@ const API = {
     get: (o: Umum & { fields?: string; ranges?: string[]; includeGridData?: boolean }) =>
       panggil<{ sheets?: { properties?: { title?: string; sheetId?: number; index?: number; gridProperties?: { rowCount?: number; columnCount?: number } } }[] }>(
         'GET', id(o.spreadsheetId), { fields: o.fields, ranges: o.ranges, includeGridData: o.includeGridData }),
+    // Salin satu tab (lengkap dengan format & rumus) ke file lain. Hasilnya bernama "Salinan dari …"/"Copy of …".
+    copyTo: (o: { spreadsheetId: string; sheetId: number; destinationSpreadsheetId: string }) =>
+      panggil<{ sheetId?: number; title?: string }>('POST', `${id(o.spreadsheetId)}/sheets/${o.sheetId}:copyTo`, {}, { destinationSpreadsheetId: o.destinationSpreadsheetId }),
     batchUpdate: (o: Umum & { requestBody: unknown }) =>
       panggil<{ replies?: { addSheet?: { properties?: { sheetId?: number; title?: string } } }[] }>('POST', `${id(o.spreadsheetId)}:batchUpdate`, {}, o.requestBody),
     values: {

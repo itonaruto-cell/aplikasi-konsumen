@@ -5,7 +5,8 @@ import { listSubs, sameName, sendMany } from '../../../../lib/notif';
 import { notifMove, rankMoves } from '../../../../lib/performa-calc';
 import type { Performa } from '../../../../lib/performa-types';
 import { notifInjectP3 } from '../../../../lib/notif-inject';
-import { rapikanKalauPenuh } from '../../../../lib/rapikan-sheet';
+import { rapikanKalauPenuh, terlaluBesar } from '../../../../lib/rapikan-sheet';
+import { pindahKalauDiminta } from '../../../../lib/pindah-master';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -40,6 +41,8 @@ export async function POST(req: NextRequest) {
     let hasil;
     try { hasil = await savePerforma(data); }
     catch (err) {
+      // File MASTER lama dikunci Google (terlalu besar) dan file baru sudah disiapkan → salin semua tab ke file baru
+      if (terlaluBesar(err) && (await pindahKalauDiminta())) throw err;
       // File Sheets utama penuh → rapikan otomatis (baris/kolom kosong & foto visit lama), lalu coba sekali lagi
       if (!(await rapikanKalauPenuh(err))) throw err;
       hasil = await savePerforma(data);
