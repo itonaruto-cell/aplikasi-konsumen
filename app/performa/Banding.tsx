@@ -611,7 +611,7 @@ export default function BandingPage({ akun, reloadKey = 0 }: { akun: Akun; reloa
   const hapus = async (b: Banding) => {
     if (!window.confirm(`Hapus form banding ${b.nama || b.appNo}?`)) return;
     const r = await fetch(`/api/banding?id=${encodeURIComponent(b.id)}`, { method: 'DELETE' });
-    if (r.ok) setList((l) => (l || []).filter((x) => x.id !== b.id));
+    if (r.ok) setList((l) => (l || []).filter((x) => x.id !== b.id)); else window.alert((await r.json().catch(() => null))?.error || 'Gagal menghapus. Coba lagi.');
   };
   const bandingDefault = () => {
     const contoh = list?.[0];

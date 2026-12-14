@@ -16,7 +16,7 @@ export const PENGAJUAN = ['SLB', 'Fasdan'] as const;
 export const REKOMENDASI = ['Layak', 'Layak dengan catatan', 'Tidak layak'] as const;
 
 export type ReportSurvey = {
-  id: string; dibuat: string; diubah: string; oleh: string;
+  id: string; dibuat: string; diubah: string; oleh: string; diubahOleh?: string;
   nama: string; appNo: string; tglSurvey: string; surveyor: string;
   brand: 'MOBILKU' | 'MOTORKU'; pengajuan: string; program: string; status: string; pekerjaan: string; alamat: string;
   unit: string; pencairan: number; tenor: number; angsuran: number;
@@ -83,7 +83,7 @@ export function rapikanReport(x: unknown): ReportSurvey {
   const str = (v: unknown, max = 300) => (typeof v === 'string' ? v.slice(0, max) : '');
   const num = (v: unknown) => { const n = Number(v); return isFinite(n) && n > 0 ? Math.round(n) : 0; };
   return {
-    id: str(o.id, 80), dibuat: str(o.dibuat, 40), diubah: str(o.diubah, 40), oleh: str(o.oleh, 200),
+    id: str(o.id, 80), dibuat: str(o.dibuat, 40), diubah: str(o.diubah, 40), oleh: str(o.oleh, 200), diubahOleh: str(o.diubahOleh, 200),
     nama: str(o.nama, 150), appNo: str(o.appNo, 60), tglSurvey: /^\d{4}-\d{2}-\d{2}$/.test(String(o.tglSurvey || '')) ? String(o.tglSurvey) : '',
     surveyor: str(o.surveyor, 150), brand: o.brand === 'MOTORKU' ? 'MOTORKU' : 'MOBILKU', pengajuan: ['SLB', 'Fasdan'].includes(String(o.pengajuan)) ? String(o.pengajuan) : '', program: str(o.program, 80), status: str(o.status, 40),
     pekerjaan: str(o.pekerjaan, 150), alamat: str(o.alamat, 300), unit: str(o.unit, 200),

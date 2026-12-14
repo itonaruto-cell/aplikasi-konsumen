@@ -504,7 +504,7 @@ export default function SuratPage({ akun, reloadKey = 0 }: { akun: Akun; reloadK
   const hapus = async (s: Surat) => {
     if (!window.confirm(`Hapus surat ${perihalSurat(s)}?`)) return;
     const r = await fetch(`/api/surat?id=${encodeURIComponent(s.id)}`, { method: 'DELETE' });
-    if (r.ok) setList((l) => (l || []).filter((x) => x.id !== s.id));
+    if (r.ok) setList((l) => (l || []).filter((x) => x.id !== s.id)); else window.alert((await r.json().catch(() => null))?.error || 'Gagal menghapus. Coba lagi.');
   };
   const noBerikut = () => {
     const n = Math.max(0, parseInt(noUrutBerikut(list || []), 10) - 1 || 0, ...entList.map((x) => parseInt(x.noUrut, 10)).filter((v) => Number.isFinite(v)));
@@ -529,7 +529,7 @@ export default function SuratPage({ akun, reloadKey = 0 }: { akun: Akun; reloadK
   const hapusEnt = async (e: Entertain) => {
     if (!window.confirm(`Hapus form entertain ${nomorIM(e)}?`)) return;
     const r = await fetch(`/api/entertain?id=${encodeURIComponent(e.id)}`, { method: 'DELETE' });
-    if (r.ok) setEntList((l) => l.filter((x) => x.id !== e.id));
+    if (r.ok) setEntList((l) => l.filter((x) => x.id !== e.id)); else window.alert((await r.json().catch(() => null))?.error || 'Gagal menghapus. Coba lagi.');
   };
   const simpanEnt = useCallback((e: Entertain) => setEntList((l) => [e, ...l.filter((x) => x.id !== e.id)]), []);
 

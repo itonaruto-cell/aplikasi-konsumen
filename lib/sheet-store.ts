@@ -56,15 +56,19 @@ export async function appendRows(tab: string, header: string[], rows: string[][]
   });
 }
 
-// Tulis ulang seluruh isi tabel (untuk hapus/ubah; tabelnya kecil)
+// Tulis ulang seluruh isi tabel (untuk hapus/ubah; tabelnya kecil).
+// Urutannya: tulis data baru dulu, baru hapus sisa baris di bawahnya. Kalau penulisan gagal di tengah jalan
+// (mis. kena kuota Google), data lama tetap utuh — tidak pernah ada saat tabel kosong.
 export async function writeRows(tab: string, header: string[], rows: string[][]) {
   await ensureTab(tab, header);
   const api = sheets();
   const spreadsheetId = process.env.GOOGLE_SHEET_ID;
-  await api.spreadsheets.values.clear({ spreadsheetId, range: `${tab}!A2:Z` });
   if (rows.length) {
-    await api.spreadsheets.values.update({ spreadsheetId, range: `${tab}!A2`, valueInputOption: 'RAW', requestBody: { values: rows } });
+    // Samakan lebar baris dengan judul kolom supaya sel lama di ujung baris ikut tertimpa
+    const rata = rows.map((r) => header.map((_, i) => r[i] ?? ''));
+    await api.spreadsheets.values.update({ spreadsheetId, range: `${tab}!A2`, valueInputOption: 'RAW', requestBody: { values: rata } });
   }
+  await api.spreadsheets.values.clear({ spreadsheetId, range: `${tab}!A${rows.length + 2}:Z` });
 }
 
 // Ubah satu baris berdasarkan ID di kolom A, tanpa menulis ulang seluruh tabel
@@ -75,6 +79,20 @@ export async function updateRowById(tab: string, header: string[], id: string, r
   const spreadsheetId = process.env.GOOGLE_SHEET_ID;
   const res = await api.spreadsheets.values.get({ spreadsheetId, range: `${tab}!A2:A` });
   const i = ((res.data.values || []) as unknown[][]).findIndex((r) => String(r[0] ?? '') === id);
+  if (i < 0) return false;
+  await api.spreadsheets.values.update({
+    spreadsheetId, range: `${tab}!A${i + 2}`, valueInputOption: 'RAW', requestBody: { values: [row] },
+  });
+  return true;
+}
+
+// Ubah satu baris yang kolom `kolom`-nya (huruf, mis. 'C') berisi `nilai`. Mengembalikan false kalau tidak ketemu.
+export async function updateRowByCol(tab: string, header: string[], kolom: string, nilai: string, row: string[]): Promise<boolean> {
+  await ensureTab(tab, header);
+  const api = sheets();
+  const spreadsheetId = process.env.GOOGLE_SHEET_ID;
+  const res = await api.spreadsheets.values.get({ spreadsheetId, range: `${tab}!${kolom}2:${kolom}` });
+  const i = ((res.data.values || []) as unknown[][]).findIndex((r) => String(r[0] ?? '') === nilai);
   if (i < 0) return false;
   await api.spreadsheets.values.update({
     spreadsheetId, range: `${tab}!A${i + 2}`, valueInputOption: 'RAW', requestBody: { values: [row] },

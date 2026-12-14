@@ -1,5 +1,6 @@
 import { idSah } from '../../../lib/banding-draf';
 import { NextResponse, type NextRequest } from 'next/server';
+import { bolehHapus, cekBentrok, pengubah } from '../../../lib/form-akses';
 import { randomUUID } from 'node:crypto';
 import { sesiProspek } from '../../../lib/prospek-store';
 import { rapikanBanding } from '../../../lib/banding-types';
@@ -39,18 +40,20 @@ export async function POST(req: NextRequest) {
       const lama = (await semuaBanding()).find((y) => y.id === b.id);
       if (!lama && body.baru && idSah(b.id)) {
         // Form baru dengan id dari HP: simpan ulang (mis. setelah tab dimatikan Android) tidak membuat dobel
-        const baru = { ...b, dibuat: now, diubah: now, oleh };
+        const baru = { ...b, dibuat: now, diubah: now, oleh, diubahOleh: pengubah(x!) };
         if (JSON.stringify(baru).length > MAKS_JSON) return NextResponse.json({ error: 'Isi form terlalu panjang.' }, { status: 413 });
         await tambahBanding(baru);
         return NextResponse.json({ ok: true, banding: baru });
       }
       if (!lama) return NextResponse.json({ error: 'Form tidak ditemukan (mungkin sudah dihapus).' }, { status: 404 });
-      const baru = { ...b, dibuat: lama.dibuat, oleh: lama.oleh, diubah: now };
+      const bentrok = cekBentrok(x!, b, lama);
+      if (bentrok) return NextResponse.json({ error: bentrok, bentrok: true }, { status: 409 });
+      const baru = { ...b, dibuat: lama.dibuat, oleh: lama.oleh, diubah: now, diubahOleh: pengubah(x!) };
       if (JSON.stringify(baru).length > MAKS_JSON) return NextResponse.json({ error: 'Isi form terlalu panjang.' }, { status: 413 });
       await ubahBanding(baru);
       return NextResponse.json({ ok: true, banding: baru });
     }
-    const baru = { ...b, id: `bdg_${Date.now().toString(36)}_${randomUUID().slice(0, 8)}`, dibuat: now, diubah: now, oleh };
+    const baru = { ...b, id: `bdg_${Date.now().toString(36)}_${randomUUID().slice(0, 8)}`, dibuat: now, diubah: now, oleh, diubahOleh: pengubah(x!) };
     if (JSON.stringify(baru).length > MAKS_JSON) return NextResponse.json({ error: 'Isi form terlalu panjang.' }, { status: 413 });
     await tambahBanding(baru);
     return NextResponse.json({ ok: true, banding: baru });
@@ -61,12 +64,13 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const { gagal } = await akses(req);
+  const { x, gagal } = await akses(req);
   if (gagal) return gagal;
   const id = req.nextUrl.searchParams.get('id') || '';
   try {
     const b = (await semuaBanding()).find((y) => y.id === id);
     if (!b) return NextResponse.json({ error: 'Form tidak ditemukan.' }, { status: 404 });
+    if (!bolehHapus(x!, b)) return NextResponse.json({ error: 'Hanya pembuat form, SPV, atau owner yang boleh menghapus.' }, { status: 403 });
     await ubahBanding(b, 'hapus');
     return NextResponse.json({ ok: true });
   } catch (err) {

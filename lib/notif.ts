@@ -1,4 +1,4 @@
-import { appendRow, readRows, writeRows } from './sheet-store';
+import { appendRow, readRows, updateRowByCol, writeRows } from './sheet-store';
 import { sendPush, vapidReady, type PushSub } from './webpush';
 import { keyOf, type Notif } from './performa-calc';
 
@@ -14,12 +14,11 @@ export async function listSubs(): Promise<Langganan[]> {
 }
 
 export async function saveSub(email: string, nama: string, sub: PushSub) {
-  const rows = await readRows(PUSH_TAB, HEAD);
-  const rest = rows.filter((r) => r[2] !== sub.endpoint);
-  if (rest.length === rows.length) {
-    await appendRow(PUSH_TAB, HEAD, [email, nama, sub.endpoint, sub.keys.p256dh, sub.keys.auth, new Date().toISOString()]);
-  } else {
-    await writeRows(PUSH_TAB, HEAD, [...rest, [email, nama, sub.endpoint, sub.keys.p256dh, sub.keys.auth, new Date().toISOString()]]);
+  const baris = [email, nama, sub.endpoint, sub.keys.p256dh, sub.keys.auth, new Date().toISOString()];
+  // HP yang sama daftar ulang: ubah barisnya saja, tidak menulis ulang seluruh tabel
+  // (supaya HP lain yang mendaftar bersamaan tidak ikut terhapus). HP baru: tambah baris.
+  if (!(await updateRowByCol(PUSH_TAB, HEAD, 'C', sub.endpoint, baris))) {
+    await appendRow(PUSH_TAB, HEAD, baris);
   }
 }
 

@@ -4,6 +4,7 @@ import { arsipkan, isiSales, loadPerforma } from '../../../../lib/performa';
 import { getAccessList } from '../../../../lib/access';
 import { listSubs, sendMany } from '../../../../lib/notif';
 import { cekData } from '../../../../lib/performa-calc';
+import { bersihkanFotoLama } from '../../../../lib/foto-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,12 @@ function cronOk(auth: string | null): boolean {
 
 export async function GET(req: NextRequest) {
   if (!cronOk(req.headers.get('authorization'))) return NextResponse.json({ error: 'Kunci salah.' }, { status: 401 });
+  // Bersihkan salinan foto visit lama (default 90 hari; atur lewat FOTO_SIMPAN_HARI di Vercel, 0 = jangan bersihkan)
+  try {
+    const hari = Number(process.env.FOTO_SIMPAN_HARI ?? 90);
+    const n = await bersihkanFotoLama(hari);
+    if (n) console.info(`Foto visit lama dibersihkan: ${n}`);
+  } catch (err) { console.error('Bersihkan foto lama gagal:', err); }
   const data = await loadPerforma();
   if (!data) return NextResponse.json({ ok: true, tingkat: 'kosong' });
   // Arsip harian bulan berjalan (ditimpa tiap hari): data akhir bulan tetap tersimpan walau file bulan baru belum tersambung

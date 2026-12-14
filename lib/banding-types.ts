@@ -41,7 +41,7 @@ export type Analisa6C = { character: string; capacity: string; collateral: strin
 export type Swot = { s: string; w: string; o: string; t: string };
 
 export type Banding = {
-  id: string; dibuat: string; diubah: string; oleh: string; status: 'draft' | 'selesai';
+  id: string; dibuat: string; diubah: string; oleh: string; diubahOleh?: string; status: 'draft' | 'selesai';
   appNo: string; nama: string; brand: 'MOBILKU' | 'MOTORKU'; cabang: string; bh: string; tanggal: string; // YYYY-MM-DD
   rejectCredit: string; rejectCam: string; rejectCdh: string;
   dok: Record<string, Cek>; dokLain: string; dokLainCek: Cek;
@@ -96,7 +96,7 @@ export function rapikanBanding(x: unknown): Banding {
   const cek = (v: unknown): Cek => (v === 'valid' || v === 'tidak' ? v : '');
   return {
     ...b,
-    id: str(o.id, 80), dibuat: str(o.dibuat, 40), diubah: str(o.diubah, 40), oleh: str(o.oleh, 200), status: o.status === 'selesai' ? 'selesai' : 'draft',
+    id: str(o.id, 80), dibuat: str(o.dibuat, 40), diubah: str(o.diubah, 40), oleh: str(o.oleh, 200), diubahOleh: str(o.diubahOleh, 200), status: o.status === 'selesai' ? 'selesai' : 'draft',
     appNo: str(o.appNo, 60), nama: str(o.nama, 150), brand: o.brand === 'MOTORKU' ? 'MOTORKU' : 'MOBILKU', cabang: str(o.cabang, 60) || 'KENDAL',
     bh: str(o.bh, 150), tanggal: /^\d{4}-\d{2}-\d{2}$/.test(String(o.tanggal || '')) ? String(o.tanggal) : '',
     rejectCredit: str(o.rejectCredit), rejectCam: str(o.rejectCam), rejectCdh: str(o.rejectCdh),

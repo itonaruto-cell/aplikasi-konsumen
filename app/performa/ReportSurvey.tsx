@@ -234,7 +234,7 @@ export default function ReportSurveyPage({ akun, reloadKey = 0, onBanding, onBcp
   const hapus = async (r: ReportSurvey) => {
     if (!window.confirm(`Hapus report survey ${r.nama || r.appNo}?`)) return;
     const res = await fetch(`/api/report-survey?id=${encodeURIComponent(r.id)}`, { method: 'DELETE' });
-    if (res.ok) setList((l) => (l || []).filter((x) => x.id !== r.id));
+    if (res.ok) setList((l) => (l || []).filter((x) => x.id !== r.id)); else window.alert((await res.json().catch(() => null))?.error || 'Gagal menghapus. Coba lagi.');
   };
 
   if (buka) return <Editor key={buka.id || 'baru'} awal={buka} onTutup={() => { setBuka(null); muat(); }} onSimpan={simpanLokal} onBanding={onBanding} onBcp={onBcp} akunBcp={{ email: akun.email, nama: akun.perfName || akun.name || '' }} />;

@@ -18,7 +18,7 @@ export type Approver = { nama: string; jabatan: string; status: string; tgl: str
 export type FotoEnt = { id: string; ket: string };
 
 export type Entertain = {
-  id: string; dibuat: string; diubah: string; oleh: string;
+  id: string; dibuat: string; diubah: string; oleh: string; diubahOleh?: string;
   noUrut: string; kode: string; tanggal: string;      // tanggal pengajuan (YYYY-MM-DD) → nomor IM & periode
   pengaju: Orang; cabang: string;
   approval: Approver[];                                // baris "Approved By" di F-384 (pengaju di baris pertama)
@@ -148,7 +148,7 @@ export function rapikanEntertain(x: unknown): Entertain {
   const listAppr = (v: unknown, def: Approver[]) => (Array.isArray(v) ? v.slice(0, 8).map((y, i) => appr(y, def[i] || { nama: '', jabatan: '', status: '', tgl: '' })) : def);
   const fd = obj(f.dibuat);
   return {
-    id: str(o.id, 80), dibuat: str(o.dibuat, 40), diubah: str(o.diubah, 40), oleh: str(o.oleh, 120),
+    id: str(o.id, 80), dibuat: str(o.dibuat, 40), diubah: str(o.diubah, 40), oleh: str(o.oleh, 120), diubahOleh: str(o.diubahOleh, 200),
     noUrut: str(o.noUrut, 20), kode: str(o.kode, 60) || b.kode, tanggal: tgl(o.tanggal),
     pengaju: orang(o.pengaju, b.pengaju), cabang: str(o.cabang, 60) || b.cabang,
     approval: listAppr(o.approval, b.approval),
