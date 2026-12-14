@@ -5,6 +5,7 @@ import { getAccessList } from '../../../../lib/access';
 import { listSubs, sendMany } from '../../../../lib/notif';
 import { cekData } from '../../../../lib/performa-calc';
 import { bersihkanFotoLama } from '../../../../lib/foto-store';
+import { cekUkuran } from '../../../../lib/jaga-sheet';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,6 +27,20 @@ export async function GET(req: NextRequest) {
     const n = await bersihkanFotoLama(hari);
     if (n) console.info(`Foto visit lama dibersihkan: ${n}`);
   } catch (err) { console.error('Bersihkan foto lama gagal:', err); }
+  // Cek ukuran file Sheets: peringatkan owner sebelum file penuh & dikunci Google
+  try {
+    const u = await cekUkuran();
+    console.info('Ukuran file Sheets:', JSON.stringify({ sel: u.sel, persen: u.persen, foto: u.foto, terbesar: u.terbesar }));
+    if (u.pesan.length) {
+      const pemilik = new Set([
+        ...(process.env.OWNER_EMAIL || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean),
+        ...(await getAccessList()).filter((a) => a.role === 'owner').map((a) => a.email.toLowerCase()),
+      ]);
+      const subsOwner = (await listSubs()).filter((s) => pemilik.has(s.email.toLowerCase()));
+      await sendMany(subsOwner, () => ({ title: 'File Google Sheets aplikasi hampir penuh', body: u.pesan.join(' '), url: '/', tag: 'ukuran-sheet' }));
+      console.warn('Peringatan ukuran file:', u.pesan.join(' '));
+    }
+  } catch (err) { console.error('Cek ukuran file gagal:', err); }
   const data = await loadPerforma();
   if (!data) return NextResponse.json({ ok: true, tingkat: 'kosong' });
   // Arsip harian bulan berjalan (ditimpa tiap hari): data akhir bulan tetap tersimpan walau file bulan baru belum tersambung
