@@ -1,4 +1,4 @@
-import { NextResponse, after, type NextRequest } from 'next/server';
+import { NextResponse, after as diBelakang, type NextRequest } from 'next/server';
 import { secretOk } from '../../../../lib/secret';
 import { savePerforma } from '../../../../lib/performa';
 import { listSubs, sameName, sendMany } from '../../../../lib/notif';
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
     // Notifikasi "waktunya inject P3" saat visit prioritas sebuah brand mencapai 80%
     try { notif += await notifInjectP3(hasil.data); } catch (err) { console.error('Notifikasi inject P3 gagal:', err); }
     // Backup mingguan MASTER ke file cadangan, di belakang layar (tidak menahan balasan ke Apps Script)
-    after(() => backupKalauPerlu());
+    diBelakang(() => backupKalauPerlu());
     return NextResponse.json({ ok: true, orang: data.orang.length, notif });
   } catch (err) {
     console.error('Gagal menyimpan performa:', err);
