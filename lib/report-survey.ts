@@ -136,3 +136,87 @@ export function teksWa(r: ReportSurvey): string {
   if (r.rekomendasi || r.catatan.trim()) out.push('', `*KESIMPULAN* : ${r.rekomendasi || '-'}`, ...(r.catatan.trim() ? [r.catatan.trim()] : []));
   return out.join('\n');
 }
+
+/* ---------- Kebalikan teksWa: isi form dari teks report yang ditempel (mis. dari grup WA) ---------- */
+const BULAN_ID = ['januari', 'februari', 'maret', 'april', 'mei', 'juni', 'juli', 'agustus', 'september', 'oktober', 'november', 'desember'];
+const angkaDari = (s: string) => Number(String(s).replace(/,\d{1,2}\b/, '').replace(/[^\d]/g, '')) || 0;
+function tglDari(s: string): string {
+  const t = s.trim().toLowerCase();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+  const m = t.match(/^(\d{1,2})[\s/.-]+([a-z]+|\d{1,2})[\s/.-]+(\d{4})$/);
+  if (!m) return '';
+  const bln = /^\d+$/.test(m[2]) ? Number(m[2]) : BULAN_ID.findIndex((b) => b.startsWith(m[2].slice(0, 3))) + 1;
+  if (!(bln >= 1 && bln <= 12)) return '';
+  return `${m[3]}-${String(bln).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+}
+const tanpaPoin = (x: string) => x.replace(/^[-•]\s*/, '').trim();
+
+export function dariTeksWa(teks: string, dasar: ReportSurvey = reportBaru()): ReportSurvey {
+  const r: ReportSurvey = { ...dasar, c6: { ...dasar.c6 }, kapasitas: { kons: { ...dasar.kapasitas.kons }, pas: { ...dasar.kapasitas.pas }, angsLain: dasar.kapasitas.angsLain, angsWom: dasar.kapasitas.angsWom } };
+  const lines = teks.replace(/\r/g, '').split('\n').map((x) => x.replace(/\*/g, '').trim());
+  const unsurLabel = UNSUR.map(([k, label]) => ({ k, re: new RegExp(`^${label.replace(/[()]/g, '\\$&')}\\s*:\\s*(.*)$`, 'i') }));
+  let unsur: keyof Analisa6C | null = null, kesimpulan = false, orang: 'kons' | 'pas' = 'kons';
+  const isi: Partial<Record<keyof Analisa6C, string[]>> = {};
+  const catatan: string[] = [];
+  for (const baris of lines) {
+    if (!baris) continue;
+    if (/^(REPORT SURVEY|PENGAJUAN|ANALISA 6C)/i.test(baris)) { unsur = null; continue; }
+    const kes = baris.match(/^KESIMPULAN\s*:\s*(.*)$/i);
+    if (kes) {
+      const v = kes[1].trim().toLowerCase();
+      r.rekomendasi = (REKOMENDASI as readonly string[]).find((x) => x.toLowerCase() === v) || r.rekomendasi;
+      if (!r.rekomendasi && v && v !== '-') catatan.push(kes[1].trim());
+      kesimpulan = true; unsur = null; continue;
+    }
+    if (kesimpulan) { catatan.push(baris); continue; }
+    const u = unsurLabel.find((x) => x.re.test(baris));
+    if (u) { unsur = u.k; orang = 'kons'; const v = baris.match(u.re)?.[1]?.trim(); isi[u.k] = v ? [tanpaPoin(v)] : []; continue; }
+    if (unsur === 'capacity') {
+      const kv = baris.match(/^([^:]+?)\s*:\s*(.*)$/);
+      const key = (kv?.[1] || baris).toLowerCase();
+      if (/^konsumen$/i.test(baris)) { orang = 'kons'; continue; }
+      if (/^pasangan$/i.test(baris)) { orang = 'pas'; continue; }
+      if (kv && key === 'omzet') { r.kapasitas[orang].omzet = angkaDari(kv[2]); continue; }
+      if (kv && key.startsWith('margin')) { r.kapasitas[orang].margin = Math.min(100, angkaDari(key.match(/\(([\d.,]+)\s*%\)/)?.[1] || '0')); continue; }
+      if (kv && key === 'gaji') { r.kapasitas[orang].gaji = angkaDari(kv[2]); continue; }
+      if (kv && key.startsWith('penghasilan tambahan')) {
+        const ket = kv[2].match(/\(([^)]*)\)/)?.[1] || '';
+        r.kapasitas[orang].tambahan = angkaDari(kv[2].replace(/\([^)]*\)/, ''));
+        r.kapasitas[orang].tambahanKet = ket.trim();
+        continue;
+      }
+      if (kv && key.startsWith('angsuran tempat lain')) { r.kapasitas.angsLain = angkaDari(kv[2]); continue; }
+      if (kv && key.startsWith('angsuran wom')) { r.kapasitas.angsWom = angkaDari(kv[2]); continue; }
+      if (kv && /^(total angsuran|iir|dsr)$/.test(key)) continue;   // dihitung ulang oleh aplikasi
+    }
+    if (unsur) { (isi[unsur] ||= []).push(tanpaPoin(baris)); continue; }
+    // Identitas & pengajuan: "Label : isi"
+    const kv = baris.match(/^([^:]+?)\s*:\s*(.*)$/);
+    if (!kv) continue;
+    const label = kv[1].toLowerCase(), v = kv[2].trim();
+    if (label === 'nama') r.nama = v;
+    else if (label === 'app no') r.appNo = v;
+    else if (label.startsWith('tgl survey')) r.tglSurvey = tglDari(v) || r.tglSurvey;
+    else if (label === 'surveyor') r.surveyor = v;
+    else if (label === 'produk') {
+      const p = v.split(/\s+[–-]\s+/).map((x) => x.trim()).filter(Boolean);
+      r.brand = /motor/i.test(p[0] || '') ? 'MOTORKU' : 'MOBILKU';
+      const sisa = p.slice(1);
+      const aju = sisa.find((x) => (PENGAJUAN as readonly string[]).some((a) => a.toLowerCase() === x.toLowerCase()));
+      if (aju) r.pengajuan = (PENGAJUAN as readonly string[]).find((a) => a.toLowerCase() === aju.toLowerCase()) || '';
+      const prog = sisa.filter((x) => x !== aju).join(' – ');
+      if (prog) r.program = prog;
+    }
+    else if (label === 'status') r.status = v;
+    else if (label === 'pekerjaan') r.pekerjaan = v;
+    else if (label === 'alamat') r.alamat = v;
+    else if (label.startsWith('unit')) r.unit = v;
+    else if (label === 'pencairan') r.pencairan = angkaDari(v);
+    else if (label === 'tenor') r.tenor = angkaDari(v);
+    else if (label === 'angsuran') r.angsuran = angkaDari(v);
+  }
+  for (const [k, v] of Object.entries(isi) as [keyof Analisa6C, string[]][]) r.c6[k] = v.filter(Boolean).join('\n');
+  if (catatan.length) r.catatan = catatan.join('\n');
+  if (!r.kapasitas.angsWom && r.angsuran) r.kapasitas.angsWom = r.angsuran;
+  return r;
+}

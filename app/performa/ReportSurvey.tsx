@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { bandingBaru, rapikanBanding, type Banding } from '../../lib/banding-types';
 import { cariBanding, isiDariReport } from '../../lib/banding-report';
-import { PENGAJUAN, REKOMENDASI, UNSUR, fmtPersen, hitungKapasitas, labaOf, rapikanReport, reportBaru, teksWa, type Penghasilan, type ReportSurvey } from '../../lib/report-survey';
+import { PENGAJUAN, REKOMENDASI, UNSUR, dariTeksWa, fmtPersen, hitungKapasitas, labaOf, rapikanReport, reportBaru, teksWa, type Penghasilan, type ReportSurvey } from '../../lib/report-survey';
 import { todayJkt } from '../../lib/performa-calc';
 import { AngkaInput, FIELD } from './form';
 import { Bagian, Isian, Pilih } from './bagian';
@@ -230,6 +230,7 @@ export default function ReportSurveyPage({ akun, reloadKey = 0, onBanding, onBcp
     } catch (e) { setErr((e as Error).message); setList([]); }
   }, []);
   useEffect(() => { muat(); }, [muat, reloadKey]);
+  const [tempel, setTempel] = useState<string | null>(null);
   const simpanLokal = useCallback((r: ReportSurvey) => setList((l) => [r, ...(l || []).filter((x) => x.id !== r.id)]), []);
   const hapus = async (r: ReportSurvey) => {
     if (!window.confirm(`Hapus report survey ${r.nama || r.appNo}?`)) return;
@@ -246,6 +247,14 @@ export default function ReportSurveyPage({ akun, reloadKey = 0, onBanding, onBcp
         <p className="text-[13px] font-bold uppercase tracking-wide text-neutral-400">Report survey · 6C + 1E + 1P</p>
         <p className="mt-1 text-[15px] leading-snug text-neutral-200">Isi hasil survey per unsur 6C + 1E + 1P (Panduan Survey 031), lalu salin teksnya ke grup WA. Semua tim bisa melihat dan melengkapi.</p>
         <button onClick={() => setBuka(reportBaru({ tglSurvey: todayJkt(), surveyor: akun.perfName || akun.name || '' }))} className="mt-3 min-h-12 w-full rounded-2xl bg-white text-[15px] font-bold text-neutral-900">+ Buat report survey</button>
+        <button onClick={() => setTempel((t) => (t === null ? '' : null))} className="mt-2 min-h-12 w-full rounded-2xl border border-white/30 text-[15px] font-bold text-white">Tempel dari WhatsApp</button>
+        {tempel !== null && (
+          <div className="mt-3">
+            <p className="text-[13px] leading-snug text-neutral-300">Tempel teks report survey (yang diawali *REPORT SURVEY*). Semua kolom terisi otomatis; periksa lalu ketuk Simpan.</p>
+            <textarea value={tempel} onChange={(e) => setTempel(e.target.value)} rows={8} aria-label="Teks report dari WhatsApp" placeholder="*REPORT SURVEY*&#10;Nama : …" className="mt-2 w-full rounded-2xl bg-white p-3 text-[14px] text-neutral-900" />
+            <button disabled={!/Nama\s*:/i.test(tempel)} onClick={() => { setBuka(dariTeksWa(tempel, reportBaru({ tglSurvey: todayJkt(), surveyor: akun.perfName || akun.name || '' }))); setTempel(null); }} className="mt-2 min-h-12 w-full rounded-2xl bg-white text-[15px] font-bold text-neutral-900 disabled:opacity-40">Isi form dari teks</button>
+          </div>
+        )}
       </section>
       {(list?.length || 0) > 4 && <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama / App No / surveyor" aria-label="Cari report" className={`${FIELD} mt-4 min-h-11`} />}
       <p className="mt-6 text-[15px] font-bold">Report tersimpan</p>
