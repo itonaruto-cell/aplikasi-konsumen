@@ -35,7 +35,9 @@ async function ambilToken(): Promise<string> {
 }
 
 type Kueri = Record<string, string | string[] | boolean | undefined>;
-async function panggil<T>(metode: string, jalur: string, kueri: Kueri = {}, body?: unknown, ulang = true): Promise<{ data: T }> {
+// Kena batas kuota Google (429 = permintaan DITOLAK, belum dijalankan): tunggu sebentar lalu coba lagi, paling banyak 2 kali.
+const tidur = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function panggil<T>(metode: string, jalur: string, kueri: Kueri = {}, body?: unknown, ulang = true, coba = 0): Promise<{ data: T }> {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(kueri)) {
     if (v === undefined) continue;
@@ -47,7 +49,12 @@ async function panggil<T>(metode: string, jalur: string, kueri: Kueri = {}, body
     headers: { Authorization: `Bearer ${await ambilToken()}`, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  if (r.status === 401 && ulang) { token = null; return panggil(metode, jalur, kueri, body, false); }
+  if (r.status === 401 && ulang) { token = null; return panggil(metode, jalur, kueri, body, false, coba); }
+  if (r.status === 429 && coba < 2) {
+    await r.text().catch(() => '');
+    await tidur((coba + 1) * 2_000 + Math.floor(Math.random() * 1_000));
+    return panggil(metode, jalur, kueri, body, ulang, coba + 1);
+  }
   const teks = await r.text();
   const data = teks ? JSON.parse(teks) : {};
   if (!r.ok) {

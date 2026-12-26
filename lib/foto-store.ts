@@ -48,8 +48,16 @@ async function ensureTab(spreadsheetId: string) {
 // Posisi baris tiap ID per file (disimpan sebentar supaya tidak membaca sheet terus)
 type Letak = { file: string; row: number };
 let index: { at: number; rows: Map<string, Letak> } | null = null;
+let sedangBaca: Promise<Map<string, Letak>> | null = null;
+// Membaca daftar foto = 1 kali baca PER FILE foto, jadi dihemat: dipakai ulang 5 menit, dan dibaca ulang
+// paksa paling cepat 30 detik sekali (foto yang dicari berkali-kali tapi memang tidak ada tidak menghabiskan kuota).
 async function ids(force = false) {
-  if (!force && index && Date.now() - index.at < 5 * 60_000) return index.rows;
+  if (index && Date.now() - index.at < (force ? 30_000 : 5 * 60_000)) return index.rows;
+  if (sedangBaca) return sedangBaca;
+  sedangBaca = bacaIds().finally(() => { sedangBaca = null; });
+  return sedangBaca;
+}
+async function bacaIds() {
   const rows = new Map<string, Letak>();
   for (const file of daftarFile().reverse()) {   // file utama & file lama dulu, file yang dipakai sekarang menimpa (lebih baru)
     try {
@@ -82,11 +90,14 @@ export async function saveFotos(items: { id: string; mime: string; data: string 
   for (const file of daftarFoto().filter((f) => !penuh.has(f))) {
     try {
       await ensureTab(file);
-      await sheets().spreadsheets.values.append({
+      const res = await sheets().spreadsheets.values.append({
         spreadsheetId: file, range: `${TAB}!A1`, valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
         requestBody: { values: rows },
       });
-      index = null;
+      // Catat letak baris baru langsung di daftar (tanpa membaca ulang semua file foto)
+      const awal = Number(String((res.data as { updates?: { updatedRange?: string } })?.updates?.updatedRange || '').match(/![A-Z]+(\d+)/)?.[1] || 0);
+      if (index && awal) rows.forEach((r, i) => index?.rows.set(String(r[0]), { file, row: awal + i }));
+      else index = null;
       return rows.length;
     } catch (e) {
       if (!terlaluBesar(e)) throw e;
