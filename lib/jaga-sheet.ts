@@ -12,7 +12,7 @@ const JEDA_MS = 1_100;                    // Google membatasi ±60 tulis/menit: 
 const BACKUP_TIAP_HARI = 7;
 export const BATAS_SEL = 10_000_000;      // batas Google per file
 const PERINGATAN_SEL = 6_000_000;         // 60% → peringatan
-const PERINGATAN_FOTO = Number(process.env.FOTO_PERINGATAN_BARIS || 2_000);   // perkiraan: foto berisi di satu file
+const PERINGATAN_FOTO = Number(process.env.FOTO_PERINGATAN_BARIS || 800);   // perkiraan: foto berisi di satu file
 
 const tidur = (ms: number) => new Promise((r) => setTimeout(r, ms));
 type Props = { sheetId: number; title: string; index: number; gridProperties?: { rowCount?: number; columnCount?: number } };
@@ -104,16 +104,20 @@ export async function cekUkuran() {
   const terbesar = [...master].sort((a, b) =>
     (b.gridProperties?.rowCount || 0) * (b.gridProperties?.columnCount || 0) - (a.gridProperties?.rowCount || 0) * (a.gridProperties?.columnCount || 0),
   ).slice(0, 3).map((t) => `${t.title} (${(t.gridProperties?.rowCount || 0) * (t.gridProperties?.columnCount || 0)})`);
-  let foto = 0;
-  const fileFoto = process.env.GOOGLE_SHEET_ID_FOTO;
-  if (fileFoto) {
+  // File foto: hitung foto di file yang dipakai sekarang & sisa file cadangan
+  let foto = 0, cadangan = 0;
+  const daftar: string[] = String(process.env.GOOGLE_SHEET_ID_FOTO || '').split(',').map((x: string) => x.trim()).filter(Boolean);
+  for (const [i, f] of daftar.entries()) {
     try {
-      const r = await api.spreadsheets.values.get({ spreadsheetId: fileFoto, range: `${kutip('FOTO')}!B2:B` });
-      foto = (r.data.values || []).filter((v) => v[0] && v[0] !== 'dibersihkan').length;
-    } catch { /* tab FOTO belum ada */ }
+      const r = await api.spreadsheets.values.get({ spreadsheetId: f, range: `${kutip('FOTO')}!B2:B` });
+      const n = (r.data.values || []).filter((v) => v[0] && v[0] !== 'dibersihkan').length;
+      if (!foto && i === 0) foto = n;
+      if (i > 0 && n === 0) cadangan++;
+    } catch { if (i > 0) cadangan++; /* tab FOTO belum ada = masih kosong */ }
   }
   const pesan: string[] = [];
   if (sel >= PERINGATAN_SEL) pesan.push(`File MASTER sudah ${Math.round((sel / BATAS_SEL) * 100)}% dari batas Google (${sel.toLocaleString('id-ID')} sel; terbesar: ${terbesar.join(', ')}). Hapus baris/kolom kosong atau tab lama.`);
   if (foto >= PERINGATAN_FOTO) pesan.push(`File foto berisi ${foto.toLocaleString('id-ID')} foto. Kurangi FOTO_SIMPAN_HARI di Vercel atau siapkan file foto baru.`);
-  return { sel, persen: Math.round((sel / BATAS_SEL) * 100), terbesar, foto, pesan };
+  if (daftar.length && cadangan < 1) pesan.push('File foto cadangan sudah habis. Buat file Google Sheets kosong baru, bagikan ke service account, lalu tambahkan ID-nya di GOOGLE_SHEET_ID_FOTO.');
+  return { sel, persen: Math.round((sel / BATAS_SEL) * 100), terbesar, foto, cadangan, pesan };
 }
