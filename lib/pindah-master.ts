@@ -51,7 +51,7 @@ export async function pindahMaster(lama: string, baru: string) {
   }
 
   // Foto yang diunggah dari aplikasi → file foto (ditulis langsung; yang sudah ada di file foto dilewati)
-  const fileFoto = process.env.GOOGLE_SHEET_ID_FOTO;
+  const fileFoto: string | undefined = String(process.env.GOOGLE_SHEET_ID_FOTO || '').split(',').map((x: string) => x.trim()).filter(Boolean)[0];
   if (fileFoto && fileFoto !== lama && asal.some((t) => t.title === 'FOTO')) {
     try {
       const metaFoto = props((await api.spreadsheets.get({ spreadsheetId: fileFoto, fields: 'sheets.properties(sheetId,title,index)' })).data);

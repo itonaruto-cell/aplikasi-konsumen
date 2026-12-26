@@ -16,12 +16,21 @@ function sheets() {
   return sheetsApi();
 }
 
-// Foto bisa disimpan di file Google Sheets TERPISAH (env GOOGLE_SHEET_ID_FOTO), supaya file utama aplikasi
-// tidak penuh (batas Google: 10 juta sel per file). Foto baru masuk ke file foto; foto lama yang masih ada di
-// file utama tetap bisa dibuka (dicari di sana kalau tidak ada di file foto).
+// Foto disimpan di file Google Sheets TERPISAH dari file utama (env GOOGLE_SHEET_ID_FOTO), karena isi foto
+// cepat membuat file penuh (Google menolak file yang "too large to continue editing").
+// GOOGLE_SHEET_ID_FOTO boleh berisi BEBERAPA ID file dipisah koma, urut dari yang dipakai sekarang:
+//  - foto baru ditulis ke file pertama yang belum penuh; kalau Google menolak karena penuh, otomatis pindah ke file berikutnya,
+//  - foto dicari di semua file (dan di file utama untuk foto lama), jadi foto lama tetap bisa dibuka.
+// Siapkan selalu 1–2 file kosong cadangan di daftar itu (dibagikan Editor ke service account).
 const idUtama = () => process.env.GOOGLE_SHEET_ID as string;
-const idFoto = () => process.env.GOOGLE_SHEET_ID_FOTO || idUtama();
-const daftarFile = () => [...new Set([idFoto(), idUtama()])];
+export const daftarFoto = (): string[] => {
+  const l = String(process.env.GOOGLE_SHEET_ID_FOTO || '').split(',').map((x: string) => x.trim()).filter(Boolean);
+  return l.length ? [...new Set(l)] : [idUtama()];
+};
+const penuh = new Set<string>();   // file foto yang sudah ditolak Google karena penuh (per server)
+const idFoto = () => daftarFoto().find((f) => !penuh.has(f)) || daftarFoto().at(-1) as string;
+const daftarFile = () => [...new Set([...daftarFoto(), idUtama()])];
+const terlaluBesar = (err: unknown) => /too large to continue editing|read-only mode/i.test(String((err as Error)?.message || err));
 
 const ready = new Set<string>();
 async function ensureTab(spreadsheetId: string) {
@@ -29,7 +38,7 @@ async function ensureTab(spreadsheetId: string) {
   const api = sheets();
   const meta = await api.spreadsheets.get({ spreadsheetId, fields: 'sheets.properties.title' });
   if (!(meta.data.sheets || []).some((s) => s.properties?.title === TAB)) {
-    if (spreadsheetId === idUtama() && idFoto() !== idUtama()) { ready.add(spreadsheetId); return; }   // file utama tanpa tab FOTO: tidak perlu dibuat
+    if (spreadsheetId === idUtama() && !daftarFoto().includes(idUtama())) { ready.add(spreadsheetId); return; }   // file utama tanpa tab FOTO: tidak perlu dibuat
     await api.spreadsheets.batchUpdate({ spreadsheetId, requestBody: { requests: [{ addSheet: { properties: { title: TAB } } }] } });
     await api.spreadsheets.values.update({ spreadsheetId, range: `${TAB}!A1`, valueInputOption: 'RAW', requestBody: { values: [HEAD] } });
   }
@@ -42,13 +51,14 @@ let index: { at: number; rows: Map<string, Letak> } | null = null;
 async function ids(force = false) {
   if (!force && index && Date.now() - index.at < 5 * 60_000) return index.rows;
   const rows = new Map<string, Letak>();
-  for (const file of daftarFile().reverse()) {   // file utama dulu, file foto menimpa (lebih baru)
-    await ensureTab(file);
+  for (const file of daftarFile().reverse()) {   // file utama & file lama dulu, file yang dipakai sekarang menimpa (lebih baru)
     try {
+      await ensureTab(file);
       const res = await sheets().spreadsheets.values.get({ spreadsheetId: file, range: `${TAB}!A2:A` });
       (res.data.values || []).forEach((r, i) => { const id = String(r[0] || ''); if (id) rows.set(id, { file, row: i + 2 }); });
     } catch (e) {
-      if (file === idFoto()) throw e;   // file utama tanpa tab FOTO: abaikan
+      if (file === idFoto() && !terlaluBesar(e)) throw e;   // file lain (utama tanpa tab FOTO, file lama penuh): abaikan
+      console.warn(`Foto: file ${file.slice(0, 8)}… dilewati saat membaca daftar:`, (e as Error)?.message || e);
     }
   }
   index = { at: Date.now(), rows };
@@ -68,13 +78,24 @@ export async function saveFotos(items: { id: string; mime: string; data: string 
     return [x.id, x.mime, new Date().toISOString(), ...parts];
   });
   if (!rows.length) return 0;
-  await ensureTab(idFoto());
-  await sheets().spreadsheets.values.append({
-    spreadsheetId: idFoto(), range: `${TAB}!A1`, valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
-    requestBody: { values: rows },
-  });
-  index = null;
-  return rows.length;
+  let gagal: unknown = null;
+  for (const file of daftarFoto().filter((f) => !penuh.has(f))) {
+    try {
+      await ensureTab(file);
+      await sheets().spreadsheets.values.append({
+        spreadsheetId: file, range: `${TAB}!A1`, valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
+        requestBody: { values: rows },
+      });
+      index = null;
+      return rows.length;
+    } catch (e) {
+      if (!terlaluBesar(e)) throw e;
+      penuh.add(file);
+      gagal = e;
+      console.error(`Foto: file ${file.slice(0, 8)}… PENUH, pindah ke file foto berikutnya.`);
+    }
+  }
+  throw gagal || new Error('Semua file foto penuh. Tambahkan file foto baru di GOOGLE_SHEET_ID_FOTO.');
 }
 
 // Foto yang sering dibuka disimpan sebentar di memori server
@@ -105,7 +126,7 @@ export async function bersihkanFotoLama(hari: number): Promise<number> {
   let total = 0;
   for (const spreadsheetId of daftarFile()) {
     try { total += await bersihkanDi(spreadsheetId, hari); }
-    catch (e) { if (spreadsheetId === idFoto()) throw e; }   // file utama tanpa tab FOTO: abaikan
+    catch (e) { if (spreadsheetId === idFoto() && !terlaluBesar(e)) throw e; }   // file utama tanpa tab FOTO / file lama penuh: abaikan
   }
   if (total) { index = null; mem.clear(); }
   return total;
