@@ -1,4 +1,6 @@
-// Progres visit prioritas (P1–P3) per brand: dari tabel Status visit di sheet, atau ringkasan aktivitas.
+// Progres visit prioritas (P1–P3) per brand. Urutan sumber:
+// 1. daftar konsumen per nama (aktivitas.konsumen) — sama dengan daftar "Konsumen prioritas" yang dibuka dari kartu,
+// 2. tabel Status visit di sheet, 3. ringkasan aktivitas.
 // Dipakai tab Mobilku/Motorku dan notifikasi "waktunya inject P3" (saat visit sudah ≥ 80% dari data).
 import type { Blok, Performa } from './performa-types';
 
@@ -11,7 +13,19 @@ const label = (v: unknown) => String(v ?? '').trim();
 const blok = (d: Performa, s: string, t: string): Blok | undefined =>
   (d.blok || []).find((b) => b.s === s && b.t.toLowerCase() === t.toLowerCase());
 
+const bertemu = (st: unknown) => /^bertemu$/i.test(label(st));
+
 export function visitPrioritas(d: Performa, b: string): VisitP[] {
+  // Dari daftar per nama: sudah visit = ada riwayat visit; bertemu = salah satu visit berstatus Bertemu
+  const kons = d.aktivitas?.konsumen?.[b] || [];
+  if (kons.length) {
+    return ([1, 2, 3] as const).map((p) => {
+      const di = kons.filter((k) => k.p === p);
+      const bt = di.filter((k) => (k.v || []).some((v) => bertemu(v.st))).length;
+      const sudah = di.filter((k) => (k.v || []).length > 0).length;
+      return { bt, tb: sudah - bt, bl: di.length - sudah, tot: di.length };
+    });
+  }
   const sv = blok(d, b, 'Status visit');
   return ([1, 2, 3] as const).map((p) => {
     const get = (re: RegExp) => num(sv?.r.find((r) => re.test(label(r[0])))?.[p]);
