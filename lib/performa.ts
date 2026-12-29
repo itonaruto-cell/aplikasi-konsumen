@@ -191,6 +191,10 @@ export async function savePerforma(data: Performa) {
     return { before: undefined, after: undefined, dilewati: true as const, alasan: 'kosong' as const };
   }
   data = rapikanPerforma({ ...bawaRekapLama(data, lama), riwayat: undefined });
+  // Diagnosa sementara: isi tabel sales per brand yang dikirim Apps Script (untuk mencocokkan dengan sheet)
+  for (const b of (data.blok || []).filter((x) => /per brand/i.test(String(x.t)))) {
+    console.info('Blok per brand:', JSON.stringify({ s: b.s, t: b.t, h: b.h, r: (b.r || []).slice(0, 6) }).slice(0, 1500));
+  }
   console.info('Kiriman performa diterima.', JSON.stringify({ updated: data.updated, bulan: data.bulan, sales: isiSales(data), aktivitas: bulanAktivitas(data), orang: data.orang?.length, blok: data.blok?.length,
     konsumen: Object.fromEntries(Object.entries(data.aktivitas?.konsumen || {}).map(([b, l]) => [b, [1, 2, 3].map((p) => l.filter((k) => k.p === p).length)])),
     // nama berupa nomor kontrak = kolom tab AKTIVITAS RO bergeser
