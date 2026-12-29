@@ -53,9 +53,18 @@ function rapikanSales(b: Blok): Blok {
   const i = (re: RegExp, kecuali?: RegExp) => H.findIndex((h, j) => j > 0 && re.test(h) && !(kecuali && kecuali.test(h)));
   const bln = H.map((h, j) => (j > 0 && BULAN.test(h) ? j : -1)).filter((j) => j >= 0);
   const kol = [0, i(/^BRAND$/), bln[0] ?? -1, bln[1] ?? -1, i(/^TARGET$/), i(/% ?ACH/), i(/^DIFF (TO )?M-?1$/), i(/^DIFF (TO )?(TGT|TARGET)$/),
-    i(/FULL$/, /DIFF/), i(/^DIFF.*FULL$/)];
+    i(/(FULL$|^CLOSING )/, /DIFF/), i(/^DIFF.*(FULL|CLOSING)/)];
   const ambil = (row: Sel[], j: number, k: number) => (j >= 0 ? row[j] ?? null : k === 1 && brandBaris(row[0]) ? N(row[0]) : null);
   return { ...b, h: kol.map((j, k) => (j >= 0 ? b.h[j] : k === 1 ? 'BRAND' : null)), r: b.r.map((row) => kol.map((j, k) => ambil(row, j, k))) };
+}
+
+// Tabel amount yang ditulis "dalam jutaan" (isi sel 828 = Rp 828 jt) → rupiah, supaya sama dengan sumber lain.
+// Kolom % ACH (indeks 5) tidak diubah. Hanya kalau semua angka kecil (< 100.000), tanda tabelnya dalam jutaan.
+function keRupiah(b: Blok): Blok {
+  const KOL = [2, 3, 4, 6, 7, 8, 9];
+  const angka = b.r.flatMap((row) => KOL.map((j) => row[j]).filter(isNum)) as number[];
+  if (!angka.length || angka.every((v) => v === 0) || angka.some((v) => Math.abs(v) >= 100_000)) return b;
+  return { ...b, r: b.r.map((row) => row.map((v, j) => (KOL.includes(j) && isNum(v) ? Math.round(v * 1_000_000) : v))) };
 }
 
 /* ---------- Tabel per brand berdampingan dengan judul sendiri (SALES BY SOA ACC/AMM · MOTORKU / MOBILKU) ---------- */
@@ -102,10 +111,10 @@ export function bacaGrid(g: Grid): HasilGrid {
     const b = tabel(g, ps[0], t);
     blok.push(rapi ? rapi(b) : b);
   };
-  satu('SALES BY CMO · BY CMO ACC', kepala(g, /^BY (CMO|PIC) (ACC|ACCOUNT)$/), 'Sales account per PIC', rapikanSales);
-  satu('SALES BY CMO · BY CMO AMM', kepala(g, /^BY (CMO|PIC) (AMM|AMMOUNT|AMOUNT)$/), 'Sales amount per PIC', rapikanSales);
-  satu('SALES BY BRAND · BY BRAND ACC', kepala(g, /^BY BRAND (ACC|ACCOUNT)$/), 'Sales account per brand', rapikanSales);
-  satu('SALES BY BRAND · BY BRAND AMM', kepala(g, /^BY BRAND (AMM|AMMOUNT|AMOUNT)$/), 'Sales amount per brand', rapikanSales);
+  satu('SALES BY CMO · BY CMO ACC', kepala(g, /^(SALES )?BY (CMO|PIC) (ACC|ACCOUNT)$/), 'Sales account per PIC', rapikanSales);
+  satu('SALES BY CMO · BY CMO AMM', kepala(g, /^(SALES )?BY (CMO|PIC) (AMM|AMMOUNT|AMOUNT)$/), 'Sales amount per PIC', (b) => keRupiah(rapikanSales(b)));
+  satu('SALES BY BRAND · BY BRAND ACC', kepala(g, /^(SALES )?BY BRAND (ACC|ACCOUNT)$/), 'Sales account per brand', rapikanSales);
+  satu('SALES BY BRAND · BY BRAND AMM', kepala(g, /^(SALES )?BY BRAND (AMM|AMMOUNT|AMOUNT)$/), 'Sales amount per brand', (b) => keRupiah(rapikanSales(b)));
   satu('SALES BY FLAG APPROVAL · BY BRAND', kepala(g, /^(BY BRAND|SALES ACCOUNT)$/, /^NORMAL$/), 'Sales per flag approval');
   satu('ORDER IN · BY BRAND', kepala(g, /^BY BRAND$/, /^GO ?LIVE$/), 'Order in per brand');
   satu('ORDER IN · BY CMO', kepala(g, /^BY (CMO|PIC)$/, /^GO ?LIVE$/), 'Order in per PIC');
