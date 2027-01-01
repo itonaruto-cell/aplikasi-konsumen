@@ -76,7 +76,7 @@ export async function backupMaster() {
     requestBody: { values: [
       ['Backup terakhir', waktu, wib],
       ['Jumlah tab', String(ganti.length), gagal.length ? `Gagal: ${gagal.join(', ')}` : 'Semua berhasil'],
-      ['Catatan', 'Diisi otomatis oleh aplikasi Marketing Kendal tiap minggu. Jangan diedit: isinya ditimpa saat backup berikutnya.', ''],
+      ['Catatan', 'Diisi otomatis oleh aplikasi Marketing Kudus tiap minggu. Jangan diedit: isinya ditimpa saat backup berikutnya.', ''],
     ] },
   });
   return { tab: ganti.length, gagal, waktu };

@@ -1,4 +1,5 @@
 'use client';
+import { CABANG, CABANG_JUDUL } from '../../lib/cabang';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import type { Blok, KonsumenFull, Orang, Pengumuman, Performa, Sales } from '../../lib/performa-types';
 import { brandOf, cekData, hariKerjaSisa, isNum, namaBulan, pace, type CekData, type Ctx } from '../../lib/performa-calc';
@@ -682,7 +683,7 @@ export default function Pantau({ c, me, akun, push, pengumuman, isOwner, onPengu
               {caraBuka && (
                 <ol className="list-decimal space-y-1 pb-1 pl-[44px] pr-1 text-[13px] leading-snug">
                   {cek.sebab === 'bulan' ? (<>
-                    <li>Pastikan file <b>PANTAUAN CABANG KENDAL {namaBulan(c.today).toUpperCase()} {c.today.slice(0, 4)} (APP)</b> sudah ada dan bisa dibuka akun Google yang menjalankan Apps Script.</li>
+                    <li>Pastikan file <b>PANTAUAN CABANG {CABANG} {namaBulan(c.today).toUpperCase()} {c.today.slice(0, 4)} (APP)</b> sudah ada dan bisa dibuka akun Google yang menjalankan Apps Script.</li>
                     <li>Buka Apps Script pantauan, jalankan <b>cekFileBulanIni</b>, lalu lihat Log: nama file yang dipakai harus file bulan ini.</li>
                     <li>Kalau fungsi cekFileBulanIni tidak ada, Code.gs masih versi lama yang tidak mencari file sendiri. Ganti dengan versi terbaru, atau ganti SPREADSHEET_ID ke ID file bulan ini.</li>
                     <li>Jalankan <b>kirimPerforma</b> sekali, lalu muat ulang aplikasi.</li>
@@ -715,7 +716,7 @@ export default function Pantau({ c, me, akun, push, pengumuman, isOwner, onPengu
             {showWrapped && (
               <button onClick={openWrapped} className="relative mx-4 mt-3 flex w-[calc(100%-32px)] items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-[#1B2F5B] to-[#1D6A4B] px-4 py-3.5 text-left text-white active:opacity-90">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#F5C451]"><Ico n="trophy" className="h-5 w-5" sw={2} /></span>
-                <span className="flex-1"><b className="block text-[15px]">Kendal Wrapped {new Date(c.today + 'T00:00:00Z').toLocaleDateString('id-ID', { month: 'long', timeZone: 'UTC' })}</b><span className="text-[13px] text-white/80">Rangkuman bulanmu, siap dibagikan</span></span>
+                <span className="flex-1"><b className="block text-[15px]">{CABANG_JUDUL} Wrapped {new Date(c.today + 'T00:00:00Z').toLocaleDateString('id-ID', { month: 'long', timeZone: 'UTC' })}</b><span className="text-[13px] text-white/80">Rangkuman bulanmu, siap dibagikan</span></span>
                 <Ico n="right" className="h-5 w-5" sw={2} />
               </button>
             )}

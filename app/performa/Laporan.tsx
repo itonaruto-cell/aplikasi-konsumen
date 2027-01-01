@@ -1,4 +1,5 @@
 'use client';
+import { CABANG_JUDUL } from '../../lib/cabang';
 import { useEffect, useRef, useState } from 'react';
 import type { Orang } from '../../lib/performa-types';
 import type { Ctx } from '../../lib/performa-calc';
@@ -113,7 +114,7 @@ async function buatGambar(jenis: Jenis, c: Ctx, spv: Orang | null, tgl: string, 
   cv.height = fu ? tinggiFollowUp(fu) : pro ? tinggiProyeksi(pro) : bahan ? tinggiBahan(bahan) : jenis === 'achievement' ? tinggiAchievement(c, spv) : tinggiAktivitas(c, spv);
   const g = cv.getContext('2d');
   if (!g) return null;
-  if (fu) gambarFollowUp(g, fu, String(c.data.cabang || 'Kendal'), logo, (c.data.orang || []).filter((o) => o !== spv && (o.visit || o.maintain)).length);
+  if (fu) gambarFollowUp(g, fu, String(c.data.cabang || CABANG_JUDUL), logo, (c.data.orang || []).filter((o) => o !== spv && (o.visit || o.maintain)).length);
   else if (pro) gambarProyeksi(g, c, pro, mode, logo);
   else if (bahan) gambarBahan(g, c, bahan, logo);
   else if (jenis === 'achievement') gambarAchievement(g, c, spv, logo);
@@ -169,7 +170,7 @@ export default function Laporan({ c, spv, awal = 'achievement', tim = [], aku = 
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2200); return () => clearTimeout(t); }, [toast]);
 
   const siap = gambar && gambar.jenis === jenis && ((jenis !== 'fu' && jenis !== 'sore') || gambar.tgl === tgl) && (jenis !== 'proyeksi' || gambar.mode === mode) && (jenis !== 'sore' || gambar.pic === pic) ? gambar : null;
-  const namaFile = `Laporan ${JUDUL[jenis]}${jenis === 'sore' ? ` ${pic.split(' ').find((w) => !/^(MUHAMMAD|MUHAMAD|MOCH|MOH|M)$/i.test(w)) || pic}` : ''} ${String(c.data.cabang || 'Kendal')} ${jenis === 'fu' || jenis === 'sore' ? tgl : c.today}.png`.replace(/[^\w\s.&-]/g, '').replace(/\s+/g, '-');
+  const namaFile = `Laporan ${JUDUL[jenis]}${jenis === 'sore' ? ` ${pic.split(' ').find((w) => !/^(MUHAMMAD|MUHAMAD|MOCH|MOH|M)$/i.test(w)) || pic}` : ''} ${String(c.data.cabang || CABANG_JUDUL)} ${jenis === 'fu' || jenis === 'sore' ? tgl : c.today}.png`.replace(/[^\w\s.&-]/g, '').replace(/\s+/g, '-');
   const bisaBagikan = typeof navigator !== 'undefined' && !!navigator.canShare && !!siap
     && navigator.canShare({ files: [new File([siap.blob], namaFile, { type: 'image/png' })] });
   const bagikan = async () => {

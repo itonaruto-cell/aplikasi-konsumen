@@ -1,4 +1,5 @@
 'use client';
+import { CABANG } from '../../lib/cabang';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import type { Orang } from '../../lib/performa-types';
 import type { Calon } from '../../lib/inject-types';
@@ -556,7 +557,7 @@ function PilihHari({ tgl, hariIni, onChange }: { tgl: string; hariIni: string; o
 }
 
 /* ---------- Halaman ---------- */
-export default function Plan({ c, me, akun, tim = [], staf = [], cabang = 'KENDAL', reloadKey = 0, onInsentif, onFotoBahan }: {
+export default function Plan({ c, me, akun, tim = [], staf = [], cabang = CABANG, reloadKey = 0, onInsentif, onFotoBahan }: {
   c: Ctx | null; me: Orang | null; akun: Akun; tim?: string[]; staf?: Staf[]; cabang?: string; reloadKey?: number; onInsentif: () => void; onFotoBahan?: () => void;
 }) {
   const isOwner = akun.role === 'owner' || akun.role === 'spv';   // owner & SPV melihat plan tim

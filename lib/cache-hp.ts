@@ -1,7 +1,10 @@
 // Simpanan kecil di HP supaya aplikasi langsung tampil saat dibuka (data terakhir dulu, lalu diperbarui).
 // Hanya akun & data performa; dihapus saat keluar (halaman login) atau saat sesi habis.
-export const KUNCI_AKUN = 'mk-cache-akun';
-export const KUNCI_PERFORMA = 'mk-cache-performa';
+export const KUNCI_AKUN = 'mkt-kudus-akun';
+export const KUNCI_PERFORMA = 'mkt-kudus-performa';
+
+// Simpanan versi cabang lama dibuang sekali, supaya angkanya tidak sempat tampil di aplikasi Kudus
+if (typeof window !== 'undefined') { try { localStorage.removeItem('mk-cache-akun'); localStorage.removeItem('mk-cache-performa'); } catch { /* abaikan */ } }
 
 export function bacaCache<T>(kunci: string, email?: string): T | null {
   try {

@@ -548,7 +548,7 @@ export function notifMove(mv: ReturnType<typeof rankMoves>[number]): Notif {
     : { title: 'Posisimu disalip', body: `${short(mv.oleh || '')} menyalip kamu. Sekarang kamu #${mv.to} amount. Kejar lagi!`, url: '/', tag: 'peringkat' };
 }
 
-/* ---------- Kendal Wrapped: rangkuman bulan berjalan ---------- */
+/* ---------- Wrapped: rangkuman bulan berjalan ---------- */
 export type WrappedData = {
   bulan: string;              // "September"
   tahun: string;

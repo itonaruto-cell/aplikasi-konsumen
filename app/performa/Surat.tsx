@@ -1,6 +1,7 @@
 'use client';
 // Surat IM / Berita Acara dari template SK: kalimat baku tetap, yang diubah hanya kop, baris "Dibuat oleh",
 // isian yang berubah tiap konsumen, dan foto lampiran. Hasilnya file Word (.docx) dengan susunan format kantor.
+import { KODE_SURAT } from '../../lib/cabang';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   TEMPLATE_SURAT, barisKosong, isiTeks, pakaiNomor, namaFileSurat, noUrutBerikut, nomorSurat, perihalSurat, potongTebal, rapikanSurat, ribuan, sinkronBaris, suratBaru, susunSurat, templateSurat,
@@ -512,7 +513,7 @@ export default function SuratPage({ akun, reloadKey = 0 }: { akun: Akun; reloadK
   };
   const baru = (template: string) => {
     const contoh = list?.find((x) => x.template === template);
-    setBuka(suratBaru(template, { id: idSuratBaru(), tanggal: todayJkt(), noUrut: pakaiNomor(templateSurat(template)) ? noBerikut() : '', kode: contoh?.kode || 'MKT-KENDAL' }));
+    setBuka(suratBaru(template, { id: idSuratBaru(), tanggal: todayJkt(), noUrut: pakaiNomor(templateSurat(template)) ? noBerikut() : '', kode: contoh?.kode || KODE_SURAT }));
   };
   const baruEnt = () => {
     const contoh = entList[0];

@@ -1,3 +1,4 @@
+import { CABANG } from '../../../lib/cabang';
 import { NextResponse, type NextRequest } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import { verifySession, SESSION_COOKIE } from '../../../lib/session';
@@ -92,7 +93,7 @@ export async function POST(req: NextRequest) {
     if (items.length > MAKS_SEKALI) return NextResponse.json({ error: `Maksimal ${MAKS_SEKALI} konsumen sekali ajukan.` }, { status: 400 });
 
     const bulan = todayJkt().slice(0, 7);
-    const cabang = teks(b?.cabang, 40).toUpperCase() || (process.env.NAMA_CABANG || 'KENDAL').toUpperCase();
+    const cabang = teks(b?.cabang, 40).toUpperCase() || (process.env.NAMA_CABANG || CABANG).toUpperCase();
     const oleh = (await getPerfName(email)) || s.name || email;
     const sudah = new Map(semua.filter((x) => x.bulan === bulan).map((x) => [kunci(x), x.oleh]));
     const now = new Date().toISOString();

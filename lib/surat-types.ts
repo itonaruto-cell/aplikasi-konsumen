@@ -1,3 +1,4 @@
+import { BOH, BRANCH_HEAD, KODE_SURAT } from './cabang';
 // Surat IM / Berita Acara dari template SK. Kalimat baku tetap dari template; yang diisi di aplikasi:
 // kop (judul, perihal, nomor), baris "Dibuat oleh" (Niko), isian yang berubah tiap konsumen, dan lampiran foto.
 // Baris penyetuju lain selalu kosong (diisi masing-masing). Template baru cukup ditambahkan ke TEMPLATE_SURAT.
@@ -63,7 +64,7 @@ export const NIKO_NAMA = NIKO;
 // Pejabat terbaru (sama dengan IM SAKPOLE)
 const P = {
   hendrik: 'Hendrik Progo', herwin: 'Herwin', iwan: 'Iwan Suherman', priskila: 'Priskila Eko M', boy: 'Boy Dedy Anto Tampubolon',
-  dyah: 'Dyah Pamungkas', aji: 'Muhammad Aji Susilo', untik: 'Untik Hartati', geri: 'Geri Neno A', azza: 'Azza Dwi Septian', moga: 'Moga Mulya Saputra',
+  dyah: BOH, aji: BRANCH_HEAD, untik: 'Untik Hartati', geri: 'Geri Neno A', azza: 'Azza Dwi Septian', moga: 'Moga Mulya Saputra',
 };
 
 export const TEMPLATE_SURAT: TemplateSurat[] = [
@@ -73,11 +74,11 @@ export const TEMPLATE_SURAT: TemplateSurat[] = [
     sk: 'SK No 251/SK/OPP/10-24 (Versi 03)',
     font: 'Arial Narrow', sz: 21, szTabel: 20, kertas: 'letter',
     judul: 'BERITA ACARA', perihalDiKop: true,
-    perihal: 'IM Proses Golive Kondisi Validasi STNK Via Aplikasi SAKPOLE Error Konsumen Cabang Kendal an. {nama:upper}',
+    perihal: 'IM Proses Golive Kondisi Validasi STNK Via Aplikasi SAKPOLE Error Konsumen Cabang Kudus an. {nama:upper}',
     approval: {
       kolom: [['peran', ''], ['nama', 'Nama'], ['jabatan', 'Jabatan'], ['status', 'Approval'], ['tanggal', 'Tanggal'], ['ket', 'Ket']],
       lebar: [1470, 1635, 1605, 1515, 2025, 2400],
-      pembuat: { peran: 'Dibuat oleh', nama: NIKO, jabatan: 'BMH MobilKu Kendal' },
+      pembuat: { peran: 'Dibuat oleh', nama: NIKO, jabatan: 'BMH MobilKu Kudus' },
       penyetuju: [
         { peran: 'Diketahui oleh', nama: P.dyah, jabatan: 'BOH' },
         { peran: 'Disetujui oleh', nama: P.aji, jabatan: 'Branch Head' },
@@ -107,7 +108,7 @@ export const TEMPLATE_SURAT: TemplateSurat[] = [
       { t: 'bagian', no: 'A.', judul: 'LATAR BELAKANG' },
       { t: 'daftar', isi: [
         'Sesuai SK No 251/SK/OPP/10-24 (Versi 03) terkait Pengecekan Validasi STNK bahwa BMH/MS diwajibkan untuk melampirkan Hasil screenshot hasil validasi melalui aplikasi masing-masing daerah, CAC melakukan validasi hasil screenshot dan kesesuaian dengan data fotokopi STNK yang diterima, serta Tim Operation di cabang wajib melakukan pengecekan atas hasil validasi STNK.',
-        'Tidak munculnya data pajak dan data kendaraan pada aplikasi SAKPOLE di salah satu aplikasi konsumen Cabang Kendal.',
+        'Tidak munculnya data pajak dan data kendaraan pada aplikasi SAKPOLE di salah satu aplikasi konsumen Cabang Kudus.',
       ] },
       { t: 'bagian', no: 'B.', judul: 'TUJUAN' },
       { t: 'daftar', isi: ['Dapat dilanjutkannya Proses Golive Aplikasi tanpa dilakukan pengecekan pada Aplikasi SAKPOLE'] },
@@ -134,7 +135,7 @@ export const TEMPLATE_SURAT: TemplateSurat[] = [
       kolom: [['peran', 'Approved By'], ['nama', ''], ['jabatan', 'Jabatan'], ['status', 'Approval Status'], ['tanggal', 'Tanggal Approve'], ['ket', 'Keterangan']],
       lebar: [1300, 1450, 1550, 1300, 1450, 2000], kepalaGabung: 2, kepalaTebal: true, peranTebal: true,
       pembuat: { peran: 'Dibuat Oleh', nama: NIKO, jabatan: 'Branch Marketing Head MobilKu' },
-      penyetuju: [{ peran: 'Disetujui Oleh', nama: 'M. Aji Susilo', jabatan: 'Branch Head' }],
+      penyetuju: [{ peran: 'Disetujui Oleh', nama: BRANCH_HEAD, jabatan: 'Branch Head' }],
       status: ['Approved', 'Submitted', ''], tgl: 'panjang', tglHariIni: true,
       ketAwal: 'Konsumen turun angsuran & pencairan dan rekomendasi turun paket',
     },
@@ -180,10 +181,10 @@ export const TEMPLATE_SURAT: TemplateSurat[] = [
     approval: {
       kolom: [['nama', 'APPROVED BY'], ['jabatan', 'JABATAN'], ['status', 'STATUS APPROVAL'], ['tanggal', 'TANGGAL APPROVAL'], ['ket', 'NOTED']],
       lebar: [2100, 2000, 1500, 1500, 2500], judul: 'LEMBAR PERSETUJUAN', fill: 'BDD7EE',
-      pembuat: { nama: NIKO, jabatan: 'BMH Mobilku Kendal' },
+      pembuat: { nama: NIKO, jabatan: 'BMH Mobilku Kudus' },
       penyetuju: [
-        { nama: 'Dyah Pamungkas P', jabatan: 'BOH Kendal' },
-        { nama: P.aji, jabatan: 'Branch Head Kendal' },
+        { nama: BOH, jabatan: 'BOH Kudus' },
+        { nama: P.aji, jabatan: 'Branch Head Kudus' },
         { nama: P.untik, jabatan: 'AMM MobilKu BU Jateng Utara' },
         { nama: P.geri, jabatan: 'AOM BU Jateng Utara' },
         { nama: P.moga, jabatan: 'BU Head Jateng Utara' },
@@ -204,16 +205,16 @@ export const TEMPLATE_SURAT: TemplateSurat[] = [
       { t: 'kop', baris: ['{judul}'], garis: true, besar: true },
       { t: 'info', tebalLabel: true, baris: [
         ['No.', '{nomor}'],
-        ['Kepada', `Bpk ${P.moga} - BU Head Jateng Utara\nIbu ${P.geri} - AOM BU Jateng Utara\nIbu ${P.untik} - AMM MobilKu BU Jateng Utara\nBpk ${P.aji} - Branch Head Kendal\nIbu Dyah Pamungkas P - BOH Kendal`],
-        ['Dari', `${NIKO} - BMH Mobilku Kendal`],
+        ['Kepada', `Bpk ${P.moga} - BU Head Jateng Utara\nIbu ${P.geri} - AOM BU Jateng Utara\nIbu ${P.untik} - AMM MobilKu BU Jateng Utara\n${P.aji} - Branch Head Kudus\n${BOH} - BOH Kudus`],
+        ['Dari', `${NIKO} - BMH Mobilku Kudus`],
         ['Tanggal', '{tanggal:panjang}'],
-        ['Cabang', 'Kendal'],
+        ['Cabang', 'Kudus'],
         ['Perihal', '{perihal}'],
       ] },
       { t: 'approval' },
       { t: 'halaman' },
       { t: 'bagian', no: 'I.', judul: 'Latar Belakang' },
-      { t: 'p', teks: 'Pada tanggal {tglTo:panjang}, Cabang Kendal akan melakukan take over ke **{fincoy}** untuk pelunasan BPKB konsumen an. {nama} Tidak terlampir FC BPKB dan Faktur', kiri: 720 },
+      { t: 'p', teks: 'Pada tanggal {tglTo:panjang}, Cabang Kudus akan melakukan take over ke **{fincoy}** untuk pelunasan BPKB konsumen an. {nama} Tidak terlampir FC BPKB dan Faktur', kiri: 720 },
       { t: 'bagian', no: 'II.', judul: 'Tujuan' },
       { t: 'p', teks: 'Agar dapat di Golive oleh Centro sesuai ketentuan wajib mengajukan IM sampai BU Head.', kiri: 720 },
       { t: 'bagian', no: 'III.', judul: 'Permohonan' },
@@ -235,10 +236,10 @@ export const TEMPLATE_SURAT: TemplateSurat[] = [
     approval: {
       kolom: [['nama', 'APPROVED BY'], ['jabatan', 'JABATAN'], ['status', 'STATUS APPROVAL'], ['tanggal', 'TANGGAL APPROVAL'], ['ket', 'NOTED']],
       lebar: [2205, 1723, 1652, 1530, 3300], judul: 'LEMBAR PERSETUJUAN', fill: 'BDD7EE',
-      pembuat: { nama: NIKO, jabatan: 'BMH MobilKu Kendal' },
+      pembuat: { nama: NIKO, jabatan: 'BMH MobilKu Kudus' },
       penyetuju: [
-        { nama: 'Dyah Pamungkas P', jabatan: 'BOH Kendal' },
-        { nama: 'M. Aji Susilo', jabatan: 'Branch Head Kendal' },
+        { nama: BOH, jabatan: 'BOH Kudus' },
+        { nama: BRANCH_HEAD, jabatan: 'Branch Head Kudus' },
         { nama: 'Untik Hartanti', jabatan: 'AMM MobilKu' },
         { nama: P.geri, jabatan: 'Area Operations Manager' },
         { nama: P.moga, jabatan: 'BU Head' },
@@ -269,17 +270,17 @@ export const TEMPLATE_SURAT: TemplateSurat[] = [
     blok: [
       { t: 'kop', baris: ['{judul}', '{nomor}'], tebal: [true, true], garis: [true, false], kiri: true },
       { t: 'info', tebalLabel: true, garis: true, kolom2: 3900, baris: [
-        ['Kepada', `Bpk. ${P.hendrik}\t- Operation Director\nBpk. ${P.herwin}\t- Risk Management Division Head\nBpk. ${P.iwan}\t- Operation Div Head\nIbu ${P.priskila}\t- Operation Management Dept. Head\nBpk. ${P.boy}\t- NDS Strategic & Development Dept. Head\nBpk. ${P.moga}\t- BU Head Jateng Utara\nIbu ${P.geri}\t- Area Operation Manager\nIbu Untik Hartanti\t- AMM MobilKu\nBpk. ${P.aji}\t- Branch Head Kendal\nIbu Dyah Pamungkas P\t- BOH Kendal`],
-        ['Dari', `${NIKO}\t- BMH MobilKu Kendal`],
+        ['Kepada', `Bpk. ${P.hendrik}\t- Operation Director\nBpk. ${P.herwin}\t- Risk Management Division Head\nBpk. ${P.iwan}\t- Operation Div Head\nIbu ${P.priskila}\t- Operation Management Dept. Head\nBpk. ${P.boy}\t- NDS Strategic & Development Dept. Head\nBpk. ${P.moga}\t- BU Head Jateng Utara\nIbu ${P.geri}\t- Area Operation Manager\nIbu Untik Hartanti\t- AMM MobilKu\n${P.aji}\t- Branch Head Kudus\n${BOH}\t- BOH Kudus`],
+        ['Dari', `${NIKO}\t- BMH MobilKu Kudus`],
         ['Tanggal', '{tanggal:panjang}'],
-        ['Cabang', 'Kendal'],
+        ['Cabang', 'Kudus'],
         ['Perihal', '{perihal}'],
       ] },
       { t: 'approval' },
       { t: 'tabel', judul: 'Review OMD', kepala: ['Approval Review', 'Jabatan', 'Approval Status', 'Approval Date'], lebar: [2400, 2400, 2820, 1980],
         baris: [[P.priskila, 'OMD Dept Head', '', '']] },
       { t: 'p', teks: 'Latar Belakang', tebal: true, spasi: 40 },
-      { t: 'p', teks: 'Pada hari {tanggal:hari}, tanggal {tanggal:panjang} Cabang Kendal terdapat aplikasi MobilKu take over dengan kronologis sebagai berikut :', kiri: 360, spasi: 60 },
+      { t: 'p', teks: 'Pada hari {tanggal:hari}, tanggal {tanggal:panjang} Cabang Kudus terdapat aplikasi MobilKu take over dengan kronologis sebagai berikut :', kiri: 360, spasi: 60 },
       { t: 'daftar', kiri: 720, isi: [
         'Status Cek absah HO {statusAbsah}. Kondisi Konsumen membeli mobil Baru dari Leasing {fincoy} dan belum pernah melakukan pelunasan di {fincoy}.',
         'Akan dilakukan cek fisik absah setempat saat BPKB sudah keluar yaitu estimasi {estimasi} setelah dilakukan pelunasan dari WOM.',
@@ -310,7 +311,7 @@ export const TEMPLATE_SURAT: TemplateSurat[] = [
       kolom: [['nama', 'Approved By'], ['jabatan', 'Jabatan'], ['status', 'Status'], ['tanggal', 'Tanggal']],
       lebar: [2300, 1500, 2600, 2700], fill: 'B2B2B2', tengah: true,
       pembuat: { nama: NIKO, jabatan: 'BMH' },
-      penyetuju: [{ nama: 'Dyah Pamungkas P', jabatan: 'BOH' }, { nama: 'Muhammad Aji S', jabatan: 'Branch Head' }],
+      penyetuju: [{ nama: BOH, jabatan: 'BOH' }, { nama: BRANCH_HEAD, jabatan: 'Branch Head' }],
       status: ['SUBMITTED', ''], tgl: 'panjang', tglHariIni: true,
     },
     isian: [
@@ -344,14 +345,14 @@ export const TEMPLATE_SURAT: TemplateSurat[] = [
     font: 'Times New Roman', sz: 22, szTabel: 22, kertas: 'a4', margin: 1440,
     judul: 'BERITA ACARA', lampiranOpsional: true,
     perihal: 'Berita Acara BPKB Received Cross Branch di Cabang {cabTujuan}',
-    namaFile: 'BA RECEIVED BPKB CROSS BRANCH CABANG KENDAL AN {namaBaris:upper}',
+    namaFile: 'BA RECEIVED BPKB CROSS BRANCH CABANG KUDUS AN {namaBaris:upper}',
     approval: {
       kolom: [['nama', 'Approved By'], ['jabatan', 'Jabatan'], ['status', 'Approval Status'], ['tanggal', 'Tanggal'], ['ket', 'Note']],
       lebar: [1905, 2250, 1830, 1695, 3195], fill: 'B8CCE4',
-      pembuat: { nama: NIKO, jabatan: 'BMH Mobilku Kendal' },
+      pembuat: { nama: NIKO, jabatan: 'BMH Mobilku Kudus' },
       penyetuju: [
-        { nama: 'Dyah Pamungkas P', jabatan: 'BOH Kendal' },
-        { nama: 'M. Aji Susilo', jabatan: 'Branch Head Kendal' },
+        { nama: BOH, jabatan: 'BOH Kudus' },
+        { nama: BRANCH_HEAD, jabatan: 'Branch Head Kudus' },
         { nama: '{bmhTujuan}', jabatan: 'BMH {cabTujuan}' },
         { nama: '{bohTujuan}', jabatan: 'BOH {cabTujuan}' },
         { nama: '{bhTujuan}', jabatan: 'Branch Head {cabTujuan}' },
@@ -372,7 +373,7 @@ export const TEMPLATE_SURAT: TemplateSurat[] = [
       { k: 'bmhTujuan', label: 'BMH cabang tujuan', grup: 'isi', awal: 'Grace Natalia Br Purba' },
       { k: 'asalTo', label: 'Take over dari', grup: 'isi', ph: 'Mandiri Tunas Finance Semarang' },
       { k: 'alasan', label: 'Alasan received di cabang tujuan', jenis: 'panjang', grup: 'isi',
-        ph: 'Branch Head yang melakukan pengambilan BPKB melanjutkan aktivitas visit konsumen Fleet Kendal an Hengky Susanto untuk penawaran pelunasan' },
+        ph: 'Branch Head yang melakukan pengambilan BPKB melanjutkan aktivitas visit konsumen Fleet untuk penawaran pelunasan' },
     ],
     baris: { label: 'Konsumen', isian: [
       { k: 'app', label: 'No APP', ph: 'APP0631…', besar: true },
@@ -389,9 +390,9 @@ export const TEMPLATE_SURAT: TemplateSurat[] = [
     blok: [
       { t: 'info', garis: true, baris: [
         ['Nomor', '{nomor}'],
-        ['Kepada', 'Ibu Geri Neno Aprilia\tAOM Jateng Utara\nIbu Veronica Untik\tAMM NDS Jatara\nBpk M. Aji Susilo\tBranch Head Kendal\n{sapaBh} {bhTujuan}\tBranch Head {cabTujuan}\n{sapaBoh} {bohTujuan}\tBOH {cabTujuan}\nIbu Dyah Pamungkas P\tBOH Kendal'],
+        ['Kepada', `Ibu Geri Neno Aprilia\tAOM Jateng Utara\nIbu Veronica Untik\tAMM NDS Jatara\n${BRANCH_HEAD}\tBranch Head Kudus\n{sapaBh} {bhTujuan}\tBranch Head {cabTujuan}\n{sapaBoh} {bohTujuan}\tBOH {cabTujuan}\n${BOH}\tBOH Kudus`],
         ['Dari', `${NIKO}\tBMH MobilKu`],
-        ['Cabang', 'Kendal'],
+        ['Cabang', 'Kudus'],
         ['Tanggal', '{tanggal:panjang}'],
         ['Perihal', '{perihal}'],
       ] },
@@ -399,7 +400,7 @@ export const TEMPLATE_SURAT: TemplateSurat[] = [
       { t: 'p', teks: 'Kronologis', tebal: true, spasi: 160 },
       { t: 'p', teks: 'Telah dilakukan persetujuan dan Go Live aplikasi dengan detail sbb :', spasi: 120 },
       { t: 'dataBaris', keys: ['app', 'nama', 'fincoy', 'ph', 'tglGolive'], kiri: 360, lebarLabel: 2000 },
-      { t: 'p', teks: '{jumlahBaris} tersebut di atas melakukan pengajuan take over dari {asalTo}. Melalui Berita Acara berikut Cabang Kendal mengajukan Receive BPKB di Cabang {tujuan} dikarenakan {alasan} kemudian BPKB akan diterima oleh BOH cabang {tujuan} dan dilakukan received di Cabang {tujuan} dikarenakan kondisi tersebut.', spasi: 200 },
+      { t: 'p', teks: '{jumlahBaris} tersebut di atas melakukan pengajuan take over dari {asalTo}. Melalui Berita Acara berikut Cabang Kudus mengajukan Receive BPKB di Cabang {tujuan} dikarenakan {alasan} kemudian BPKB akan diterima oleh BOH cabang {tujuan} dan dilakukan received di Cabang {tujuan} dikarenakan kondisi tersebut.', spasi: 200 },
       { t: 'p', teks: 'Detail BPKB yang diserahkan di {tujuan}:', spasi: 120 },
       { t: 'dataBaris', keys: ['namaBpkb', 'tipe', 'nopol', 'rangka', 'mesin'], kiri: 360, lebarLabel: 2000 },
       { t: 'p', teks: 'Demikian berita acara ini dibuat agar dapat dipergunakan sebagaimana mestinya', spasi: 120 },
@@ -413,7 +414,7 @@ export const TEMPLATE_SURAT: TemplateSurat[] = [
     ringkas: 'Aplikasi diproses lewat BCP karena sistem error (mis. MSS tidak bisa submit pre survey)',
     font: 'Arial', sz: 20, szTabel: 20, kertas: 'letter', margin: 1440,
     judul: 'BERITA ACARA BCP',
-    perihal: 'BA BCP KENDAL - MOBILKU - {nama:upper}',
+    perihal: 'BA BCP KUDUS - MOBILKU - {nama:upper}',
     approval: {
       kolom: [['peran', ''], ['nama', 'NAMA'], ['jabatan', 'JABATAN'], ['status', 'APPROVAL'], ['tanggal', 'TGL APPROVE'], ['ket', 'NOTE']],
       lebar: [1215, 1695, 1710, 1335, 1590, 3015], tengah: true, kepalaTebal: true,
@@ -437,7 +438,7 @@ export const TEMPLATE_SURAT: TemplateSurat[] = [
       { k: 'linkFolder', label: 'Link folder survey (lampiran 1)', ph: 'https://drive.google.com/drive/folders/…' },
     ],
     blok: [
-      { t: 'kopLogo', judul: 'PT. WOM FINANCE', baris: [['Bussines Unit', 'Jateng Utara'], ['Cabang', 'Kendal'], ['Tanggal', '{tanggal:panjang}']] },
+      { t: 'kopLogo', judul: 'PT. WOM FINANCE', baris: [['Bussines Unit', 'Jateng Utara'], ['Cabang', 'Kudus'], ['Tanggal', '{tanggal:panjang}']] },
       { t: 'p', teks: 'PT Wahana Ottomitra Multiartha, Tbk', tebal: true },
       { t: 'approval' },
       { t: 'p', teks: 'Pada hari ini' },
@@ -477,7 +478,7 @@ export const ribuan = (v: string) => { const n = v.replace(/\D/g, ''); return n 
 
 export function nomorSurat(s: Pick<Surat, 'noUrut' | 'kode' | 'tanggal'>): string {
   const x = isoKe(s.tanggal);
-  return [s.noUrut.trim() || '…', s.kode.trim() || 'MKT-KENDAL', x ? ROMAWI[x.m - 1] : '…', x ? x.y : '…'].join('/');
+  return [s.noUrut.trim() || '…', s.kode.trim() || KODE_SURAT, x ? ROMAWI[x.m - 1] : '…', x ? x.y : '…'].join('/');
 }
 
 /** Isi {kunci} / {kunci:format} dari data surat. */
@@ -531,7 +532,7 @@ export function suratBaru(template: string, x: Partial<Surat> = {}): Surat {
   const tanggal = x.tanggal || '';
   return {
     id: '', dibuat: '', diubah: '', oleh: '', template: t.id,
-    judul: t.judul, perihal: '', perihalOtomatis: true, noUrut: '', kode: 'MKT-KENDAL', tanggal,
+    judul: t.judul, perihal: '', perihalOtomatis: true, noUrut: '', kode: KODE_SURAT, tanggal,
     approval: t.approval.status[0], tglApproval: t.approval.tglHariIni ? tanggal : '', ket: t.approval.ketAwal || '',
     data: Object.fromEntries(t.isian.map((d) => [d.k, d.awal || (d.jenis === 'tanggal' && tanggal ? tanggal : '')])),
     lampiran: t.lampiran.map((judul) => ({ judul, foto: [] })),
@@ -560,7 +561,7 @@ export function rapikanSurat(x: unknown): Surat {
     template: t.id,
     judul: str(o.judul, 300) || t.judul,
     perihal: str(o.perihal, 300), perihalOtomatis: o.perihalOtomatis !== false,
-    noUrut: str(o.noUrut, 20), kode: str(o.kode, 60) || 'MKT-KENDAL', tanggal: /^\d{4}-\d{2}-\d{2}$/.test(str(o.tanggal)) ? str(o.tanggal) : '',
+    noUrut: str(o.noUrut, 20), kode: str(o.kode, 60) || KODE_SURAT, tanggal: /^\d{4}-\d{2}-\d{2}$/.test(str(o.tanggal)) ? str(o.tanggal) : '',
     approval: typeof o.approval === 'string' ? str(o.approval, 60) : t.approval.status[0], tglApproval: str(o.tglApproval, 40), ket: str(o.ket, 300),
     data: Object.fromEntries(t.isian.map((f) => [f.k, typeof d[f.k] === 'string' ? str(d[f.k], 600) : f.awal || ''])),
     ...(t.baris ? { baris: (() => {

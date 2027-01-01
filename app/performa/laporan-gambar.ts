@@ -1,5 +1,6 @@
 // Gambar laporan (PNG) untuk dibagikan: achievement cabang + Mobilku/Motorku, dan aktivitas CMO/MAO.
 // Digambar langsung ke <canvas> (lebar 1080 px, cocok untuk WhatsApp), tanpa pustaka tambahan.
+import { CABANG_JUDUL, NAMA_APP } from '../../lib/cabang';
 import type { Orang, Sales, VisitRow } from '../../lib/performa-types';
 import type { HitungFU, LaporanFU } from '../../lib/prospek-types';
 import { wajibBuktiFu, type PlanItem } from '../../lib/plan-types';
@@ -95,7 +96,7 @@ function kepala(g: G, logo: HTMLImageElement | null, label: string, judul: strin
   }
 }
 function kaki(g: G, y: number, dibuat: string) {
-  tulis(g, 'Marketing Kendal', P, y + 46, { size: 22, weight: 700, color: C.muted });
+  tulis(g, NAMA_APP, P, y + 46, { size: 22, weight: 700, color: C.muted });
   tulis(g, `Dibuat ${dibuat}`, W - P, y + 46, { size: 22, color: C.muted, align: 'right' });
 }
 const KAKI = 90;
@@ -105,7 +106,7 @@ type Info = { judulBulan: string; sub: string; dibuat: string; tingkat: 'aman' |
 function info(c: Ctx): Info {
   const cek = cekData(c.data);
   const bulan = cek.bedaBulan && cek.bulanData ? cek.bulanData : c.today.slice(0, 7);
-  const cab = String(c.data.cabang || 'Kendal').toLowerCase().replace(/\b\w/g, (h) => h.toUpperCase());
+  const cab = String(c.data.cabang || CABANG_JUDUL).toLowerCase().replace(/\b\w/g, (h) => h.toUpperCase());
   const upd = c.data.updated ? `Data per ${tglPanjang(c.data.updated)}` : 'Data pantauan terakhir';
   const sisa = hariKerjaSisa(c.today);
   const dibuat = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -607,7 +608,7 @@ export function gambarBahan(g: G, c: Ctx, list: Bahan[], logo: HTMLImageElement 
   g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
   const tgl = new Date(c.today + 'T00:00:00Z').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const semua = tahap.flatMap((x) => x.isi);
-  kepala(g, logo, 'BAHAN SURVEY & PROSES', `${String(c.data.cabang || 'Kendal').toLowerCase().replace(/\b\w/g, (h) => h.toUpperCase())} · ${tgl}`,
+  kepala(g, logo, 'BAHAN SURVEY & PROSES', `${String(c.data.cabang || CABANG_JUDUL).toLowerCase().replace(/\b\w/g, (h) => h.toUpperCase())} · ${tgl}`,
     `${semua.length} bahan aktif · ${rp(jumlah(semua))} · sisa ${hariKerjaSisa(c.today)} hari kerja`);
 
   // Ringkasan dua tahap

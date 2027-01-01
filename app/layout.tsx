@@ -1,3 +1,4 @@
+import { NAMA_APP } from '../lib/cabang';
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Sans } from "next/font/google";
 import "./globals.css";
@@ -19,8 +20,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Marketing Kendal",
-  description: "Performa tim & data konsumen Marketing Kendal",
+  title: NAMA_APP,
+  description: `Performa tim & data konsumen ${NAMA_APP}`,
   manifest: "/manifest.json",
 };
 

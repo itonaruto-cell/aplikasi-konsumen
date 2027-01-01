@@ -1,4 +1,5 @@
 'use client';
+import { CABANG } from '../../lib/cabang';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KET_BAWAAN, KOLOM_HO, barisHO, bulanLabel, kurang, type Calon, type Inject } from '../../lib/inject-types';
 import { buatXlsx, TIPE_XLSX } from '../../lib/xlsx-mini';
@@ -262,7 +263,7 @@ function UbahSheet({ awal, onClose, onSaved }: { awal: Inject; onClose: () => vo
 }
 
 /* ---------- Halaman ---------- */
-export default function InjectP3({ akun, cabang = 'KENDAL', reloadKey = 0 }: { akun: Akun; cabang?: string; reloadKey?: number }) {
+export default function InjectP3({ akun, cabang = CABANG, reloadKey = 0 }: { akun: Akun; cabang?: string; reloadKey?: number }) {
   const { list, bulanIni, loading, err, reload } = useInject(reloadKey);
   const isOwner = akun.role === 'owner';
   const [bulan, setBulan] = useState('');

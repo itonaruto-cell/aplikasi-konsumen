@@ -1,3 +1,4 @@
+import { CABANG, CABANG_JUDUL } from './cabang';
 // Form Analisa Banding Branch Head (F-761): data yang diisi BMH di aplikasi, lalu diunduh sebagai Excel
 // dengan susunan yang sama seperti template, untuk diunggah / disalin ke G Suite kantor.
 
@@ -79,7 +80,7 @@ export const kosong6C = (): Analisa6C => ({ character: '', capacity: '', collate
 export function bandingBaru(p: Partial<Banding> = {}): Banding {
   return {
     id: '', dibuat: '', diubah: '', oleh: '', status: 'draft',
-    appNo: '', nama: '', brand: 'MOBILKU', cabang: 'KENDAL', bh: '', tanggal: '',
+    appNo: '', nama: '', brand: 'MOBILKU', cabang: CABANG, bh: '', tanggal: '',
     rejectCredit: '', rejectCam: '', rejectCdh: '',
     dok: {}, dokLain: '', dokLainCek: '',
     c6: kosong6C(), swot: { s: '', w: '', o: '', t: '' },
@@ -97,7 +98,7 @@ export function rapikanBanding(x: unknown): Banding {
   return {
     ...b,
     id: str(o.id, 80), dibuat: str(o.dibuat, 40), diubah: str(o.diubah, 40), oleh: str(o.oleh, 200), diubahOleh: str(o.diubahOleh, 200), status: o.status === 'selesai' ? 'selesai' : 'draft',
-    appNo: str(o.appNo, 60), nama: str(o.nama, 150), brand: o.brand === 'MOTORKU' ? 'MOTORKU' : 'MOBILKU', cabang: str(o.cabang, 60) || 'KENDAL',
+    appNo: str(o.appNo, 60), nama: str(o.nama, 150), brand: o.brand === 'MOTORKU' ? 'MOTORKU' : 'MOBILKU', cabang: str(o.cabang, 60) || CABANG,
     bh: str(o.bh, 150), tanggal: /^\d{4}-\d{2}-\d{2}$/.test(String(o.tanggal || '')) ? String(o.tanggal) : '',
     rejectCredit: str(o.rejectCredit), rejectCam: str(o.rejectCam), rejectCdh: str(o.rejectCdh),
     dok: Object.fromEntries(DOK_CEK.map((d) => [d.k, cek(o.dok?.[d.k])])), dokLain: str(o.dokLain, 120), dokLainCek: cek(o.dokLainCek),
@@ -147,7 +148,7 @@ export function bacaSlik(t: string): string[][] {
 
 export const tglPanjang = (iso: string) => (iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '');
 export const namaFileBanding = (b: Banding) =>
-  `F - 761 Form Analisa Banding Branch Head - ${b.cabang || 'Kendal'} - ${b.brand === 'MOTORKU' ? 'MotorKu' : 'MobilKu'} - ${b.nama || 'Konsumen'}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  `F - 761 Form Analisa Banding Branch Head - ${b.cabang || CABANG_JUDUL} - ${b.brand === 'MOTORKU' ? 'MotorKu' : 'MobilKu'} - ${b.nama || 'Konsumen'}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 function rapikanWa(x: unknown): WaBanding {
   const o = (x && typeof x === 'object' ? x : {}) as Partial<WaBanding>;
@@ -185,9 +186,9 @@ export function teksWaBanding(b: Banding): string {
   const rp = (n: number) => (n ? ribu(n) : '');
   const out: string[] = [];
   const blok = (...l: string[]) => { if (out.length) out.push(''); out.push(...l); };
-  out.push(`Aplikasi Banding ${b.brand === 'MOTORKU' ? 'MotorKu' : 'MobilKu'} Cabang ${judulKata(b.cabang || 'Kendal')}`);
+  out.push(`Aplikasi Banding ${b.brand === 'MOTORKU' ? 'MotorKu' : 'MobilKu'} Cabang ${judulKata(b.cabang || CABANG_JUDUL)}`);
   if (w.link.trim()) blok('Link Banding', w.link.trim());
-  blok('Informasi aplikasi :', `Tipe konsumen : ${w.tipe}`, `No APP : ${b.appNo}`, `Cabang : ${judulKata(b.cabang || 'Kendal')}`, `Nama konsumen : ${b.nama}`, `Sumber Order : ${w.sumber}`);
+  blok('Informasi aplikasi :', `Tipe konsumen : ${w.tipe}`, `No APP : ${b.appNo}`, `Cabang : ${judulKata(b.cabang || CABANG_JUDUL)}`, `Nama konsumen : ${b.nama}`, `Sumber Order : ${w.sumber}`);
   const pasar = w.market.filter((m) => m.sumber.trim() || m.harga);
   blok('Struktur Pembiayaan :', `Merk & Type : ${w.merk}`, `Tahun : ${w.tahun}`, `BPKB a/n : ${w.bpkb}`, `OTR : ${rp(w.otr)}`, `Harga Rekondisi : ${rp(w.rekondisi)}`,
     `OTR Taksasi : ${rp(otrTaksasi(w))}`, `PH : ${rp(w.ph)}`, `Pencairan : ${rp(w.pencairan)}`, `Angsuran : ${rp(w.angsuran)}`, `Tenor : ${w.tenor || ''}`, `LTV : ${ltv(w)}`,

@@ -1,6 +1,7 @@
 // Target maintain MA: owner/SPV memberi tiap MA (agent) tingkat warna = berapa kali wajib dimaintain bulan ini.
 // Dibandingkan dengan jumlah maintain yang tercatat (tab AKTIVITAS MAINTAIN), lalu sisa kekurangannya dibagi ke
 // sisa hari kerja (Senin–Sabtu) sebagai saran jadwal harian.
+import { CABANG_JUDUL } from './cabang';
 import type { MaFull } from './performa-types';
 
 export type BrandMa = 'mobilku' | 'motorku';
@@ -14,7 +15,7 @@ export const LEVEL: Level[] = [
   { id: 'putih', target: 0, label: 'PUTIH', wajib: 'Tidak perlu maintain lagi', bg: '#E5E7EB', fg: '#1A1A1A' },
 ];
 export const levelDari = (t: number): Level => (t >= 4 ? LEVEL[0] : LEVEL.find((l) => l.target === t) || LEVEL[4]);
-export const KET_AWAL = 'Kapos Kendal • Batch 1';
+export const KET_AWAL = `Kapos ${CABANG_JUDUL} • Batch 1`;
 
 /** Kunci MA: huruf & angka saja, supaya beda spasi/titik di sheet tidak membuat targetnya hilang. */
 export const kunciMa = (n: string) => String(n || '').toUpperCase().replace(/[^A-Z0-9]/g, '');

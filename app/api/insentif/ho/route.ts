@@ -1,3 +1,4 @@
+import { CABANG } from '../../../../lib/cabang';
 import { NextResponse, type NextRequest } from 'next/server';
 import { verifySession, SESSION_COOKIE } from '../../../../lib/session';
 import { getPerfName, getRole } from '../../../../lib/access';
@@ -34,7 +35,8 @@ export async function GET(req: NextRequest) {
   if (!role) return NextResponse.json({ error: 'Akses akun ini sudah dicabut.' }, { status: 403 });
 
   const data = parseHO(process.env.INSENTIF_HO);
-  if (!data) return NextResponse.json({ data: null }, { headers: { 'Cache-Control': 'no-store' } });
+  // INSENTIF_HO masih berisi hitungan cabang lama: baru ditampilkan kalau sudah diisi data cabang ini (INSENTIF_HO_CABANG)
+  if (!data || String(process.env.INSENTIF_HO_CABANG || '').toUpperCase() !== CABANG) return NextResponse.json({ data: null }, { headers: { 'Cache-Control': 'no-store' } });
   if (role !== 'owner') {
     const aku = await barisku(data.orang, s.email, s.name);
     // Bantu owner mencari sebabnya kalau ada staff yang barisnya tidak muncul (tanpa angka apa pun)
