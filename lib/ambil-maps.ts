@@ -5,6 +5,10 @@ import { rapikanHp, rapikanMaps } from './prospek-types';
 export const ACTOR = 'compass~crawler-google-places';
 
 export const WILAYAH: { kab: string; kec: string[] }[] = [
+  { kab: 'Kudus', kec: ['Kota Kudus', 'Jati', 'Bae', 'Gebog', 'Kaliwungu', 'Mejobo', 'Jekulo', 'Dawe', 'Undaan'] },
+  { kab: 'Jepara', kec: ['Jepara', 'Tahunan', 'Pecangaan', 'Kalinyamatan', 'Mayong', 'Nalumsari', 'Welahan', 'Batealit', 'Mlonggo', 'Bangsri'] },
+  { kab: 'Pati', kec: ['Pati', 'Margorejo', 'Gembong', 'Tlogowungu', 'Juwana', 'Kayen', 'Sukolilo', 'Tayu'] },
+  { kab: 'Demak', kec: ['Demak', 'Karanganyar', 'Gajah', 'Mijen', 'Wonosalam', 'Dempet'] },
   { kab: 'Batang', kec: ['Gringsing', 'Banyuputih', 'Limpung', 'Subah', 'Tulis', 'Kandeman', 'Batang', 'Warungasem', 'Bandar', 'Tersono', 'Pecalungan', 'Bawang', 'Blado', 'Reban', 'Wonotunggal'] },
   { kab: 'Kendal', kec: ['Weleri', 'Rowosari', 'Kangkung', 'Cepiring', 'Patebon', 'Kendal', 'Brangsong', 'Kaliwungu', 'Kaliwungu Selatan', 'Pegandon', 'Ngampel', 'Gemuh', 'Ringinarum', 'Sukorejo', 'Boja', 'Singorojo', 'Limbangan', 'Patean', 'Pageruyung', 'Plantungan'] },
   { kab: 'Semarang', kec: ['Tugu', 'Ngaliyan', 'Mijen', 'Semarang Barat', 'Gunungpati'] },

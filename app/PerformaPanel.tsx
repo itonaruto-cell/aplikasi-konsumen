@@ -1,4 +1,5 @@
 'use client';
+import { CABANG, CABANG_JUDUL } from '../lib/cabang';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { KUNCI_PERFORMA, ambilPerformaAwal, bacaCache, hapusCache, simpanCache } from '../lib/cache-hp';
 import { AktifCtx, OverlayCtx } from './overlay';
@@ -81,12 +82,17 @@ function siapkanDiBelakang() {
   idle(lanjut);
 }
 
+const PERFORMA_KOSONG: Performa = {
+  cabang: CABANG, updated: null, dikirim: '', bulan: { lalu: '', ini: '' }, cabangTotal: { unit: null, amount: null, oi: null }, orang: [],
+};
+
 export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun; cari?: Slot; aktivitas?: Slot }) {
   const [dataLive, setData] = useState<Performa | null>(null);
   // Arsip bulan lalu yang sedang dilihat (hanya dibaca); null = bulan berjalan
   const [arsip, setArsip] = useState<{ bulan: string; data: Performa; pilihan: string[] } | null>(null);
-  const data = arsip?.data || dataLive;
   const [kosong, setKosong] = useState(false);
+  // Pantauan cabang belum tersambung: halaman lain (Saya, Cari, surat, PDF, …) tetap bisa dipakai dengan data kosong
+  const data = arsip?.data || dataLive || (kosong ? PERFORMA_KOSONG : null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -383,7 +389,7 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
   };
   const onTouchEnd = () => { if (pull >= 64) reload(); setPull(0); pullStart.current = null; };
 
-  const cabang = (data?.cabang || 'kendal').toLowerCase();
+  const cabang = (data?.cabang || CABANG).toLowerCase();
   const namaApp = `Marketing ${cabang.replace(/\b\w/g, (h) => h.toUpperCase())}`;
   const TITLE: Record<Page, string> = { pantau: namaApp, plan: 'Plan aktivitas', juara: 'Papan juara', rute: 'Rute visit', cari: 'Cari konsumen', saya: 'Saya', aktivitas: 'Aktivitas tim', bahan: 'Bahan survey', insentif: 'Insentif', inject: 'Inject P3', laporan: 'Laporan', prospek: 'Database prospek', sinkron: 'Perbarui database', sk: 'Tanya SK', kesehatan: 'Kesehatan data', banding: 'Form banding', pdf: 'PDF berkas survey', report: 'Report survey', proyeksi: 'Proyeksi sales', mutasi: 'Rekap mutasi rekening', surat: 'Surat IM', alatpdf: 'Alat PDF', bcp: 'Format BCP', targetma: 'Target maintain MA', kudus: 'Rekap Kudus' };
 
@@ -391,8 +397,8 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
     k === 'cari' ? (cari ? cari(reloadKey) : null) : k === 'aktivitas' ? (aktivitas ? aktivitas(reloadKey) : null)
           : k === 'bahan' ? <BahanSurvey akun={akun} me={me} tim={timSurvey} reloadKey={reloadKey} onInsentif={() => go('insentif')} onFoto={() => { setLapAwal('bahan'); go('laporan'); }} />
           : k === 'insentif' ? <Insentif c={c} me={me} akun={akun} reloadKey={reloadKey} onBahan={() => go('bahan')} />
-          : k === 'plan' ? <Plan c={c} me={me} akun={akun} tim={timSurvey} staf={staf} cabang={data?.cabang || 'KENDAL'} reloadKey={reloadKey} onInsentif={() => go('insentif')} onFotoBahan={() => { setLapAwal('bahan'); go('laporan'); }} />
-          : k === 'inject' ? <InjectP3 akun={akun} cabang={data?.cabang || 'KENDAL'} reloadKey={reloadKey} />
+          : k === 'plan' ? <Plan c={c} me={me} akun={akun} tim={timSurvey} staf={staf} cabang={data?.cabang || CABANG} reloadKey={reloadKey} onInsentif={() => go('insentif')} onFotoBahan={() => { setLapAwal('bahan'); go('laporan'); }} />
+          : k === 'inject' ? <InjectP3 akun={akun} cabang={data?.cabang || CABANG} reloadKey={reloadKey} />
           : loading && !data ? (
           <div className="space-y-3 px-4 pt-4">
             <div className="flex gap-3">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-16 w-16 animate-pulse rounded-full bg-neutral-200 dark:bg-neutral-800" />)}</div>
@@ -403,7 +409,8 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
             {err}
             <button onClick={reload} className="mt-3 block min-h-11 rounded-full bg-red-700 px-5 font-semibold text-white">Coba lagi</button>
           </div>
-        ) : kosong || !data || !c ? (
+        ) : k === 'pantau' && kosong && !arsip && bolehKudus(akun.email) ? <Kudus />
+          : !data || !c || (kosong && !arsip && k === 'pantau') ? (
           <div className="mx-4 mt-4 rounded-2xl border border-neutral-200 p-8 text-center dark:border-neutral-800">
             <p className="font-semibold">Belum ada data performa</p>
             <p className="mt-1 text-sm text-neutral-500">Data muncul setelah Apps Script pantauan cabang mengirim kiriman pertamanya.</p>
@@ -430,7 +437,7 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
             {k === 'alatpdf' && <AlatPdf />}
             {k === 'targetma' && <TargetMaintain c={c} me={me} akun={akun} />}
             {k === 'kudus' && bolehKudus(akun.email) && <Kudus />}
-            {k === 'prospek' && <ProspekPage akun={akun} tim={staf.map((x) => x.nama)} reloadKey={reloadKey} cabang={String(data?.cabang || 'Kendal')} />}
+            {k === 'prospek' && <ProspekPage akun={akun} tim={staf.map((x) => x.nama)} reloadKey={reloadKey} cabang={String(data?.cabang || CABANG_JUDUL)} />}
             {k === 'juara' && <Juara c={c} me={me} push={push} storyList={storyList} seen={(s) => seen.includes(storyKey(s))} openStory={setStory} />}
             {k === 'rute' && <Rute key={`${rute.mode}-${rute.brand}-${rute.n}`} data={data} push={push} mode0={rute.mode} brand0={rute.n ? rute.brand : (me && brandOf(me)) || 'semua'} />}
             {k === 'saya' && <Saya c={c} me={me} akun={akun} push={push} onCari={cari ? () => go('cari') : undefined} onAktivitas={aktivitas ? () => go('aktivitas') : undefined} onWrapped={() => setWrap(true)} onBahan={() => go('bahan')} onInsentif={() => go('insentif')} onInject={() => go('inject')} onJuara={() => go('juara')} onLaporan={() => { setLapAwal('achievement'); go('laporan'); }} onReportSore={() => { setLapAwal('sore'); go('laporan'); }} onArsip={() => bukaArsip()} onProspek={() => go('prospek')} onSK={() => go('sk')} onBanding={() => go('banding')} onPdf={() => go('pdf')} onReport={() => go('report')} onBcp={() => go('bcp')} onTargetMa={() => go('targetma')} onKudus={bolehKudus(akun.email) ? () => go('kudus') : undefined} onProyeksi={() => go('proyeksi')} onMutasi={() => go('mutasi')} onSurat={() => go('surat')} onAlatPdf={() => go('alatpdf')} onKesehatan={akun.role === 'owner' ? () => go('kesehatan') : undefined} onSinkron={akun.role === 'owner' ? () => go('sinkron') : undefined} onPengumuman={akun.role === 'owner' ? () => setFormP(true) : undefined} />}

@@ -14,6 +14,7 @@ type Status = 'semua' | 'belum' | 'sudah' | 'catatan';
 type Pilih = { jenis: 'konsumen'; k: KonsumenKudus } | { jenis: 'agent'; a: AgentKudus };
 
 const RENTANG = ['0–10%', '10–20%', '20–30%', '30–40%', '40–50%', '50–60%', '60–70%', '70–80%', '80–90%', '90–100%'];
+const BAWAH60 = '<60';
 const rpPenuh = (v: number) => 'Rp ' + Math.round(v).toLocaleString('id-ID');
 const rpSingkat = (v: number) => v >= 1e9 ? `Rp ${nf.format(v / 1e9)} M` : v >= 1e6 ? `Rp ${nf.format(v / 1e6)} jt` : rpPenuh(v);
 const pct = (v: number | null, d = 1) => v === null ? '–' : `${(v * 100).toLocaleString('id-ID', { maximumFractionDigits: d, minimumFractionDigits: d })}%`;
@@ -59,7 +60,7 @@ export default function Kudus() {
 
   const daftarK = useMemo(() => {
     const q = cari.trim().toLowerCase();
-    return konsumen.filter((k) => (!rentang || k.rentang === rentang)
+    return konsumen.filter((k) => (!rentang || (rentang === BAWAH60 ? k.ltv < 0.6 : k.rentang === rentang))
       && (status === 'semua' || (status === 'sudah' ? k.topup : status === 'belum' ? !k.topup : !!(cat.get(k.kontrak)?.hp || cat.get(k.kontrak)?.noted)))
       && (!q || [k.nama, k.noCustomer, k.kontrak, k.tipe, cat.get(k.kontrak)?.hp || ''].some((s) => s.toLowerCase().includes(q))));
   }, [konsumen, rentang, status, cari, cat]);
@@ -102,7 +103,7 @@ export default function Kudus() {
 
       {tab === 'ltv' && (
         <div className="px-4 pt-4">
-          <button onClick={() => keKonsumen('', 'belum')} className="flex w-full items-center gap-3 rounded-2xl bg-[#E5F3EC] p-4 text-left active:opacity-80 dark:bg-[#0F2A1F]">
+          <button onClick={() => keKonsumen(BAWAH60, 'belum')} className="flex w-full items-center gap-3 rounded-2xl bg-[#E5F3EC] p-4 text-left active:opacity-80 dark:bg-[#0F2A1F]">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/70 text-[#1D6A4B] dark:bg-black/20 dark:text-[#8FD1B0]"><Ico n="up" className="h-6 w-6" sw={2} /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-bold text-[#1D6A4B] dark:text-[#8FD1B0]">{peluang} konsumen LTV &lt; 60% belum top up</span>
@@ -142,6 +143,7 @@ export default function Kudus() {
             <select value={rentang} onChange={(e) => { setRentang(e.target.value); setBatas(50); }}
               className="min-h-10 shrink-0 rounded-full border border-neutral-200 bg-white px-3 text-sm font-semibold dark:border-neutral-800 dark:bg-neutral-950">
               <option value="">Semua LTV</option>
+              <option value={BAWAH60}>LTV di bawah 60%</option>
               {RENTANG.map((r) => <option key={r} value={r}>LTV {r}</option>)}
             </select>
             <PillSeg value={status} onChange={(v) => { setStatus(v); setBatas(50); }} rapat

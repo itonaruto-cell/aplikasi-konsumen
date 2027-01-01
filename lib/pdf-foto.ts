@@ -1,3 +1,4 @@
+import { NAMA_APP } from './cabang';
 // Pembuat PDF sederhana tanpa library: satu foto JPEG per halaman A4 (tegak / mendatar mengikuti foto),
 // dengan catatan kecil di bawah. Dipakai untuk PDF berkas survey per kategori langsung di HP.
 
@@ -25,7 +26,7 @@ export function buatPdfFoto(halaman: HalamanFoto[], judul = ''): Uint8Array {
   obj(1, ['<< /Type /Catalog /Pages 2 0 R >>']);
   obj(2, [`<< /Type /Pages /Count ${halaman.length} /Kids [${idHal.map((n) => `${n} 0 R`).join(' ')}] >>`]);
   obj(3, ['<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>']);
-  obj(4, [`<< /Title (${aman(judul)}) /Producer (Marketing Kendal) >>`]);
+  obj(4, [`<< /Title (${aman(judul)}) /Producer (${NAMA_APP}) >>`]);
 
   halaman.forEach((h, i) => {
     const mendatar = h.w > h.h;

@@ -1,4 +1,5 @@
 'use client';
+import { CABANG_JUDUL } from '../../lib/cabang';
 import { useEffect, useState, type ReactNode } from 'react';
 import { periksaData } from '../../lib/kesehatan-data';
 import type { Orang } from '../../lib/performa-types';
@@ -6,7 +7,6 @@ import { badges, ranking, streak, type Ctx } from '../../lib/performa-calc';
 import { ThemeToggle } from '../theme';
 import { OrangDetail, angka, nama, rp, type Push } from './ui';
 import { Avatar, Card, Ico } from './parts';
-import { MONITORING_MOTORKU } from './Rute';
 import { NotifSetting } from './Notif';
 
 type Me = { email: string; name?: string; role: 'owner' | 'spv' | 'konsumen' | 'tim' };
@@ -156,7 +156,7 @@ export default function Saya({ c, me, akun, push, onCari, onAktivitas, onWrapped
         {onWrapped && (
           <button onClick={onWrapped} className={BARIS}>
             <Ico n="trophy" className="h-5 w-5 text-[#B07A00] dark:text-[#F5C451]" />
-            <span className="flex-1 text-[15px]">Kendal Wrapped bulan ini</span>
+            <span className="flex-1 text-[15px]">{CABANG_JUDUL} Wrapped bulan ini</span>
             <Ico n="right" className="h-[18px] w-[18px] text-neutral-400" sw={2} />
           </button>
         )}
@@ -174,11 +174,6 @@ export default function Saya({ c, me, akun, push, onCari, onAktivitas, onWrapped
             <Ico n="right" className="h-[18px] w-[18px] text-neutral-400" sw={2} />
           </button>
         )}
-        <a href={MONITORING_MOTORKU} target="_blank" rel="noreferrer" className={BARIS}>
-          <Ico n="map" className="h-5 w-5 text-neutral-500" />
-          <span className="flex-1 text-[15px]">Monitoring Visit Motorku</span>
-          <Ico n="right" className="h-[18px] w-[18px] text-neutral-400" sw={2} />
-        </a>
       </Lipat>
 
       <a href="/api/auth/logout" className="mt-6 flex min-h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-red-700 active:bg-red-50 dark:text-red-400 dark:active:bg-red-950/40">

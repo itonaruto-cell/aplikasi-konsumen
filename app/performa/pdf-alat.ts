@@ -1,6 +1,7 @@
 'use client';
 // Alat PDF di HP (tanpa server): pdf.js untuk membaca teks / membuka PDF berpassword, pdf-lib untuk menggabung.
 // Keduanya dimuat dari CDN saat pertama dipakai, jadi tidak menambah ukuran aplikasi.
+import { NAMA_APP } from '../../lib/cabang';
 import { barisDariItem } from '../../lib/mutasi';
 
 /* ---------- pdf.js ---------- */
@@ -131,7 +132,7 @@ export async function gabungPdf(daftar: { file: Blob & { name?: string }; passwo
     }
   }
   if (judul) out.setTitle(judul);
-  out.setProducer('Marketing Kendal');
+  out.setProducer(NAMA_APP);
   return out.save();
 }
 
@@ -186,7 +187,7 @@ export async function pdfDariRender(doc: PdfDoc, skala: number, q: number, judul
     out.addPage([r.ptW, r.ptH]).drawImage(img, { x: 0, y: 0, width: r.ptW, height: r.ptH });
   }
   if (judul) out.setTitle(judul);
-  out.setProducer('Marketing Kendal');
+  out.setProducer(NAMA_APP);
   return out.save();
 }
 
@@ -196,7 +197,7 @@ export async function ambilHalaman(file: Blob & { name?: string }, idx: number[]
   const src = await muatPdfLib(file);
   const out = await PDFDocument.create();
   for (const p of await out.copyPages(src, idx)) out.addPage(p);
-  out.setProducer('Marketing Kendal');
+  out.setProducer(NAMA_APP);
   return out.save();
 }
 

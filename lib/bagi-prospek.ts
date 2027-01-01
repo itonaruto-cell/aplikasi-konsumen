@@ -5,10 +5,8 @@ import type { Prospek } from './prospek-types';
 
 export const BAGI_HARIAN = 10;
 // Penerima tetap; nama lengkap diambil dari pantauan / PIC yang sudah ada, cadangannya nama di bawah ini
-export const PENERIMA = [
-  { cocok: /NAUFAL/i, cadangan: 'MUHAMMAD NAUFAL RAFLI AL HAFIZ' },
-  { cocok: /RIZAL/i, cadangan: 'MUHAMMAD RIZAL HIMAWAN' },
-];
+// Tim Kudus belum ditentukan. Contoh isi: { cocok: /BUDI/i, cadangan: 'BUDI SANTOSO' }
+export const PENERIMA: { cocok: RegExp; cadangan: string }[] = [];
 
 // Panggilan singkat untuk notifikasi: "Naufal", "Rizal"
 export const sebut = (nama: string) => {

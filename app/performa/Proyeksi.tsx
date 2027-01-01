@@ -1,5 +1,6 @@
 'use client';
 // Proyeksi sales: pencapaian + bahan (sedang diproses & bahan survey) dibanding target dan bulan lalu.
+import { CABANG_JUDUL } from '../../lib/cabang';
 import { useEffect, useMemo, useState } from 'react';
 import type { Orang } from '../../lib/performa-types';
 import type { Bahan } from '../../lib/bahan-types';
@@ -186,7 +187,7 @@ export default function ProyeksiPage({ c, me, onFoto }: { c: Ctx; me: Orang | nu
   const salin = async () => {
     if (!data) return;
     const baris = [{ judul: 'CABANG', p: data.cabang }, ...data.brand.map((x) => ({ judul: x.b === 'mobilku' ? 'MOBILKU' : 'MOTORKU', p: x.p })), ...data.orang.map((x) => ({ judul: shortName(x.o.nama).toUpperCase(), p: x.p }))];
-    let t = teksWa(baris, mode, c.data.cabang || 'Kendal', c.today, lbl);
+    let t = teksWa(baris, mode, c.data.cabang || CABANG_JUDUL, c.today, lbl);
     if (sim && adaTamb) {
       const hasil = (x: { after: Angka; target: Angka | null }) =>
         `${satu(x.after)}${x.target?.amount ? ` · ${pct(x.after.amount, x.target.amount)} dari target` : ''}`;

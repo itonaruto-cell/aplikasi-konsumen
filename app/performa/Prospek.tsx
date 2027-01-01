@@ -1,4 +1,5 @@
 'use client';
+import { CABANG_JUDUL, NAMA_APP } from '../../lib/cabang';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { keyOf, todayJkt } from '../../lib/performa-calc';
 import { buatXlsx, TIPE_XLSX } from '../../lib/xlsx-mini';
@@ -114,7 +115,7 @@ function FormProspek({ awal, tim, bolehHapus, owner, onClose, onSaved }: { awal:
 const SIMPAN_TOKEN = 'mk.apifyToken', SIMPAN_RUN = 'mk.apifyRun';
 const baca = (k: string) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 const tulis = (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* abaikan */ } };
-const AWAL_KEC = ['Batang|Gringsing', 'Batang|Banyuputih', 'Batang|Limpung', 'Batang|Subah', 'Kendal|Weleri', 'Kendal|Kaliwungu'];
+const AWAL_KEC = ['Kudus|Kota Kudus', 'Kudus|Jati', 'Kudus|Bae', 'Kudus|Kaliwungu', 'Kudus|Mejobo', 'Kudus|Jekulo'];
 type RunSimpan = { runId: string; datasetId: string; privat: boolean; mulai: string };
 
 function AmbilMaps({ onClose, onSaved }: { onClose: () => void; onSaved: (pesan: string) => void }) {
@@ -287,7 +288,7 @@ function Impor({ tim, onClose, onSaved }: { tim: string[]; onClose: () => void; 
           Pilih file CSV
         </label>
         <textarea value={isi} onChange={(e) => setIsi(e.target.value)} rows={6} aria-label="Data prospek"
-          placeholder={'name,phone,category,address\nBengkel Jaya,0812 3456 7890,Bengkel,Kendal'}
+          placeholder={'name,phone,category,address\nBengkel Jaya,0812 3456 7890,Bengkel,Kudus'}
           className={`${FIELD} mt-3 resize-none py-2.5 font-mono text-sm`} />
         <div className="mt-3 rounded-2xl bg-neutral-100 px-4 py-3 text-sm dark:bg-neutral-900">
           <b>{hasil.baris.length}</b> prospek siap masuk{hasil.tanpaHp ? <> · <span className="text-[#8A4700] dark:text-[#F7C98A]">{hasil.tanpaHp} dilewati karena tanpa no HP</span></> : null}
@@ -606,14 +607,14 @@ function CetakFU({ judul, ringkas, rows, onClose }: { judul: string; ringkas: st
             ))}
           </tbody>
         </table>
-        <p className="mt-3 text-[10px] text-neutral-500">Marketing Kendal · dicetak {new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}</p>
+        <p className="mt-3 text-[10px] text-neutral-500">{NAMA_APP} · dicetak {new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}</p>
       </div>
     </div>
   );
 }
 
 /* ---------- Halaman ---------- */
-export default function ProspekPage({ akun, tim = [], reloadKey = 0, cabang = 'Kendal' }: { akun: Akun; tim?: string[]; reloadKey?: number; cabang?: string }) {
+export default function ProspekPage({ akun, tim = [], reloadKey = 0, cabang = CABANG_JUDUL }: { akun: Akun; tim?: string[]; reloadKey?: number; cabang?: string }) {
   const isOwner = akun.role === 'owner';
   const { list, setList, loading, err, reload } = useProspek(reloadKey);
   const [status, setStatus] = useState<StatusProspek | 'semua'>('semua');

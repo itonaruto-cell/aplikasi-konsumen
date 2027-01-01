@@ -1,10 +1,10 @@
 {
-  "name": "Marketing Kendal",
-  "short_name": "Marketing Kendal",
+  "name": "Marketing Kudus",
+  "short_name": "Marketing Kudus",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#1F4E78",
+  "theme_color": "#18213F",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

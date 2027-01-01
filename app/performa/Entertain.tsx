@@ -1,6 +1,7 @@
 'use client';
 // Form Entertain Marketing Agent (F-384) + Konfirmasi Saldo AOP + FPD: diisi sekali di aplikasi,
 // hasilnya file Excel (F-384, satu konfirmasi saldo AOP per perjamuan, FPD) dengan format template kantor. Data yang sama otomatis dipakai di ketiganya.
+import { KODE_SURAT } from '../../lib/cabang';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   PRODUK, namaFileAop, namaFileEnt, namaFileFpd, nomorFpd, nomorIM, pembayaranFpd, perjamuanKosong, periodeDari, rapikanEntertain, sisaAop, tglPanjang, totalEnt, barisAop,
@@ -209,7 +210,7 @@ export function EditorEntertain({ awal, semua = [], onTutup, onSimpan }: { awal:
       <Bagian judul="Pengajuan" sub={`${nomorIM(e)} · ${tglPanjang(e.tanggal) || 'tanggal belum diisi'}`}>
         <div className="grid grid-cols-2 gap-2">
           {baris('No urut IM', e.noUrut, (v) => set('noUrut', v.replace(/[^\dA-Za-z]/g, '').slice(0, 8)), '325')}
-          {baris('Kode', e.kode, (v) => set('kode', v.toUpperCase()), 'MKT-KENDAL')}
+          {baris('Kode', e.kode, (v) => set('kode', v.toUpperCase()), KODE_SURAT)}
         </div>
         {tanggal('Tanggal pengajuan', e.tanggal, (v) => ganti((x) => {
           // tanggal "Submitted" pengaju, Prepared by AOP, dan FPD ikut berubah kalau sebelumnya sama dengan tanggal pengajuan

@@ -1,4 +1,5 @@
 'use client';
+import { CABANG } from '../../lib/cabang';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   C6, KAT_FOTO, daftarDok, type DokItem, bacaSlik, bandingBaru, ltv, namaFileBanding, otrTaksasi, rapikanBanding, rataMarket, saranReasonMh, saranSwot, teksWaBanding, tglPanjang,
@@ -615,7 +616,7 @@ export default function BandingPage({ akun, reloadKey = 0 }: { akun: Akun; reloa
   };
   const bandingDefault = () => {
     const contoh = list?.[0];
-    return bandingBaru({ tanggal: todayJkt(), bh: contoh?.bh || '', pembuat: contoh?.pembuat || akun.perfName || akun.name || '', jabatan: contoh?.jabatan || 'BMH Mobilku', cabang: contoh?.cabang || 'KENDAL' });
+    return bandingBaru({ tanggal: todayJkt(), bh: contoh?.bh || '', pembuat: contoh?.pembuat || akun.perfName || akun.name || '', jabatan: contoh?.jabatan || 'BMH Mobilku', cabang: contoh?.cabang || CABANG });
   };
   const baru = () => { setLembarAwal('form'); setBuka(bandingDefault()); };
   const bukaForm = (x: Banding) => { setLembarAwal('form'); setBuka(x); };

@@ -1,3 +1,4 @@
+import { BOH, BRANCH_HEAD, CABANG, CABANG_JUDUL, KODE_SURAT } from './cabang';
 // Form Entertain Marketing Agent (F-384) + Konfirmasi Saldo AOP + FPD (F-109).
 // Satu isian di aplikasi → tiga file Excel dengan format template kantor (public/template/*.xlsx).
 // Data yang sama (nomor IM, tanggal, total, rekening) dipakai di ketiga file; saldo AOP diisi manual.
@@ -54,12 +55,12 @@ export const tglPanjang = (s: string, besar = false) => { const x = iso(s); if (
 export const periodeDari = (s: string) => { const x = iso(s); return x ? `${BULAN_ID[x.m - 1]} ${x.y}` : ''; };
 export const nomorIM = (e: Pick<Entertain, 'noUrut' | 'kode' | 'tanggal'>) => {
   const x = iso(e.tanggal);
-  return [e.noUrut.trim() || '…', e.kode.trim() || 'MKT-KENDAL', x ? ROMAWI[x.m - 1] : '…', x ? x.y : '…'].join('/');
+  return [e.noUrut.trim() || '…', e.kode.trim() || KODE_SURAT, x ? ROMAWI[x.m - 1] : '…', x ? x.y : '…'].join('/');
 };
 export const totalEnt = (e: Pick<Entertain, 'perjamuan'>) => e.perjamuan.reduce((a, p) => a + (p.nominal || 0), 0);
 export const produkUtama = (e: Pick<Entertain, 'perjamuan'>) => e.perjamuan.find((p) => p.nominal || p.tempat)?.produk || 'Mobilku';
 export const tglPerjamuan = (e: Pick<Entertain, 'perjamuan' | 'tanggal'>) => e.perjamuan.find((p) => p.tgl)?.tgl || e.tanggal;
-const kotaCabang = (c: string) => kapital((c || 'KENDAL').trim());
+const kotaCabang = (c: string) => kapital((c || CABANG).trim());
 
 // Nama file: sama dengan kebiasaan kantor, sekaligus dipakai sebagai teks link antar-file
 export const namaFileEnt = (e: Entertain) => `F - 384 Form Entertain Marketing Agent ${produkUtama(e)} - ${kotaCabang(e.cabang)} - ${tglPanjang(tglPerjamuan(e))}`;
@@ -94,38 +95,38 @@ export const namaFileAopKe = (e: Entertain, r: BarisAop, banyak: boolean) =>
 
 export const perjamuanKosong = (tgl = ''): Perjamuan => ({
   tgl, produk: 'Mobilku', tempat: '', nominal: 0,
-  menjamu: [{ nama: 'MUHAMMAD AJI SUSILO', jabatan: 'BRANCH HEAD KENDAL' }, { nama: 'NIKO WIDYASMARA', jabatan: 'MARKETING HEAD MOBILKU' }],
+  menjamu: [{ nama: BRANCH_HEAD, jabatan: `BRANCH HEAD ${CABANG}` }, { nama: 'NIKO WIDYASMARA', jabatan: 'MARKETING HEAD MOBILKU' }],
   dijamu: '', jabatanDijamu: '', perusahaan: '',
 });
 
 export function entertainBaru(p: Partial<Entertain> = {}): Entertain {
   return {
     id: '', dibuat: '', diubah: '', oleh: '',
-    noUrut: '', kode: 'MKT-KENDAL', tanggal: '',
-    pengaju: { nama: 'Muhammad Aji Susilo', jabatan: 'BRANCH HEAD' }, cabang: 'KENDAL',
+    noUrut: '', kode: KODE_SURAT, tanggal: '',
+    pengaju: { nama: BRANCH_HEAD, jabatan: 'BRANCH HEAD' }, cabang: CABANG,
     approval: [
-      { nama: 'Muhammad Aji Susilo', jabatan: 'BRANCH HEAD KENDAL', status: 'Submitted', tgl: '' },
+      { nama: BRANCH_HEAD, jabatan: `BRANCH HEAD ${CABANG}`, status: 'Submitted', tgl: '' },
       { nama: 'Untik Hartanti', jabatan: 'AMM MOBILKU JATARA', status: '', tgl: '' },
       { nama: 'Moga Mulya Saputra', jabatan: 'BU HEAD JATARA', status: '', tgl: '' },
     ],
     perjamuan: [perjamuanKosong()],
     ma: [],
-    rekening: { nama: 'MUHAMMAD AJI SUSILO', nomor: '8640453801', bank: 'BCA', cabangBank: 'WELERI' },
+    rekening: { nama: '', nomor: '', bank: '', cabangBank: '' },
     link: { aop: '', fpd: '' },
     aop: {
-      perihal: 'Pengajuan Dana Entertain MA', beban: 'Cabang Kendal',
-      aopTahun: 7_200_000, aopDeviasi: 0, aopTerpakai: 5_049_800, aopProses: 0, danaAnggaran: 1_600_000, danaTerpakai: 0, danaProses: 0,
+      perihal: 'Pengajuan Dana Entertain MA', beban: `Cabang ${CABANG_JUDUL}`,
+      aopTahun: 0, aopDeviasi: 0, aopTerpakai: 0, aopProses: 0, danaAnggaran: 0, danaTerpakai: 0, danaProses: 0,
       disiapkan: [
-        { nama: 'Muhammad Aji Susilo', jabatan: 'BRANCH HEAD KENDAL', status: 'Submitted', tgl: '' },
-        { nama: 'Dyah Pamungkas P', jabatan: 'BOH', status: 'Confirmed', tgl: '' },
+        { nama: BRANCH_HEAD, jabatan: `BRANCH HEAD ${CABANG}`, status: 'Submitted', tgl: '' },
+        { nama: BOH, jabatan: 'BOH', status: 'Confirmed', tgl: '' },
       ],
     },
     fpd: {
       nomor: '', dari: 'Niko Widyasmara / MARKETING / MDS', lokasi: 'BU JATENG UTARA', pembayaran: '',
       totalAnggaran: 0, proses: 0,
       dibuat: { nama: 'Niko Widyasmara', jabatan: 'BMH MobilKu', status: 'Submitted', tgl: '', telp: '087762347397', email: 'nwidyasmara@wom.co.id' },
-      diperiksa: { nama: 'Dyah Pamungkas', jabatan: 'BOH' },
-      disetujui: [{ nama: 'Anis Sulistyaningsih', jabatan: 'Fincoord' }, { nama: 'Muhammad Aji Susilo', jabatan: 'Branch Manager' }],
+      diperiksa: { nama: BOH, jabatan: 'BOH' },
+      disetujui: [{ nama: 'Anis Sulistyaningsih', jabatan: 'Fincoord' }, { nama: BRANCH_HEAD, jabatan: 'Branch Manager' }],
       uraian: '',
     },
     foto: { nota: [], dokumentasi: [] },

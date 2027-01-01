@@ -1,4 +1,5 @@
 'use client';
+import { CABANG, CABANG_JUDUL, NAMA_APP } from '../../lib/cabang';
 import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Orang } from '../../lib/performa-types';
 import { brandOf, wrapped, type Ctx, type WrappedData } from '../../lib/performa-calc';
@@ -6,7 +7,7 @@ import { useOverlay } from '../overlay';
 import { angka, nama, persen, rp } from './ui';
 import { Avatar, BRAND, BrandArt, Ico, niceInitials, shortName, twoNames } from './parts';
 
-// Kendal Wrapped: cerita akhir bulan (4 layar, ketuk kanan/kiri) + kartu yang bisa dibagikan ke WA/IG.
+// Wrapped: cerita akhir bulan (4 layar, ketuk kanan/kiri) + kartu yang bisa dibagikan ke WA/IG.
 const GOLD = '#F5C451';
 
 function Stat({ v, l }: { v: ReactNode; l: string }) {
@@ -34,9 +35,9 @@ async function drawCard(w: WrappedData, cabang: string, grad: [string, string], 
   lg.addColorStop(0, grad[0]); lg.addColorStop(1, grad[1]);
   g.fillStyle = lg; g.fillRect(0, 0, W, 640);
 
-  g.fillStyle = GOLD; g.font = F(40); g.fillText(`KENDAL WRAPPED · ${w.bulan.toUpperCase()} ${w.tahun}`, 72, 130);
+  g.fillStyle = GOLD; g.font = F(40); g.fillText(`${CABANG} WRAPPED · ${w.bulan.toUpperCase()} ${w.tahun}`, 72, 130);
   const who = w.me ? twoNames(w.me.nama) : `Cabang ${nama(cabang)}`;
-  const sub = w.me ? `${w.me.brand ? nama(w.me.brand) + ' · ' : ''}${w.amountRank ? `#${w.amountRank} amount` : 'Marketing Kendal'}` : `${w.tim.top.length ? 'Juara: ' + w.tim.top.map((o) => shortName(o.nama)).join(', ') : 'Marketing Kendal'}`;
+  const sub = w.me ? `${w.me.brand ? nama(w.me.brand) + ' · ' : ''}${w.amountRank ? `#${w.amountRank} amount` : NAMA_APP}` : `${w.tim.top.length ? 'Juara: ' + w.tim.top.map((o) => shortName(o.nama)).join(', ') : NAMA_APP}`;
   // avatar bulat
   g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(150, 300, 78, 0, Math.PI * 2); g.fill();
   g.fillStyle = grad[0]; g.font = F(56); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -71,7 +72,7 @@ async function drawCard(w: WrappedData, cabang: string, grad: [string, string], 
     : `${angka(w.hariAktif)} hari aktif · ${angka(w.kec)} kecamatan dijelajah tim`;
   g.fillStyle = '#FFF8E8'; rr(72, 920, W - 144, 170, 44); g.fill();
   g.fillStyle = '#4A3A12'; g.font = F(40, 600); g.fillText(quote.length > 44 ? quote.slice(0, 43) + '…' : quote, 116, 1020);
-  g.fillStyle = '#111111'; g.font = F(40); g.fillText('Marketing Kendal', 72, 1250);
+  g.fillStyle = '#111111'; g.font = F(40); g.fillText(NAMA_APP, 72, 1250);
   g.fillStyle = grad[0]; rr(W - 72 - 200, 1206, 200, 60, 30); g.fill();
   g.fillStyle = '#FFFFFF'; g.font = F(30); g.textAlign = 'center'; g.fillText(`${w.bulan.slice(0, 3).toUpperCase()} ${w.tahun}`, W - 172, 1247);
   return new Promise((res) => cv.toBlob((b) => res(b), 'image/png'));
@@ -86,18 +87,18 @@ export default function Wrapped({ c, me, onClose }: { c: Ctx; me: Orang | null; 
 
   const b = me ? brandOf(me) : '';
   const grad: [string, string] = b ? BRAND[b].hex : ['#1B2F5B', '#1D6A4B'];
-  const name = me ? shortName(me.nama) : 'Tim Kendal';
-  const cabang = c.data.cabang || 'Kendal';
+  const name = me ? shortName(me.nama) : `Tim ${CABANG_JUDUL}`;
+  const cabang = c.data.cabang || CABANG_JUDUL;
 
   const bagikan = async () => {
     setBusy(true); setMsg('');
     try {
       const blob = await drawCard(w, cabang, grad, b);
       if (!blob) throw new Error('kanvas');
-      const file = new File([blob], `kendal-wrapped-${w.bulan.toLowerCase()}.png`, { type: 'image/png' });
+      const file = new File([blob], `kudus-wrapped-${w.bulan.toLowerCase()}.png`, { type: 'image/png' });
       const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
       if (nav.share && nav.canShare?.({ files: [file] })) {
-        await nav.share({ files: [file], title: 'Kendal Wrapped', text: `Kendal Wrapped ${w.bulan}` }).catch(() => {});
+        await nav.share({ files: [file], title: `${CABANG_JUDUL} Wrapped`, text: `${CABANG_JUDUL} Wrapped ${w.bulan}` }).catch(() => {});
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -117,7 +118,7 @@ export default function Wrapped({ c, me, onClose }: { c: Ctx; me: Orang | null; 
     body: (
       <>
         <div className="flex flex-col gap-1.5 px-6 pt-7">
-          <span className="text-[13px] font-bold tracking-[0.1em]" style={{ color: GOLD }}>KENDAL WRAPPED · {w.bulan.toUpperCase()}</span>
+          <span className="text-[13px] font-bold tracking-[0.1em]" style={{ color: GOLD }}>{CABANG} WRAPPED · {w.bulan.toUpperCase()}</span>
           <span className="text-[32px] font-bold leading-[1.08] tracking-tight">
             {me ? `${name}, bulan ini kamu jalan jauh.` : `Bulan ${w.bulan}, tim ${nama(cabang)} jalan jauh.`}
           </span>
@@ -195,12 +196,12 @@ export default function Wrapped({ c, me, onClose }: { c: Ctx; me: Orang | null; 
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-5 pt-4 text-neutral-900">
         <div className="w-full overflow-hidden rounded-[24px] border border-neutral-200 bg-white">
           <div className="relative flex h-40 flex-col gap-2 overflow-hidden p-5 text-white" style={{ background: `linear-gradient(150deg, ${grad[0]} 0%, ${grad[1]} 100%)` }}>
-            <span className="text-xs font-bold tracking-[0.1em]" style={{ color: GOLD }}>KENDAL WRAPPED · {w.bulan.slice(0, 3).toUpperCase()} {w.tahun}</span>
+            <span className="text-xs font-bold tracking-[0.1em]" style={{ color: GOLD }}>{CABANG} WRAPPED · {w.bulan.slice(0, 3).toUpperCase()} {w.tahun}</span>
             <span className="mt-1 flex items-center gap-3">
               {me ? <Avatar o={me} size={48} className="text-sm ring-2 ring-[#F5C451]" /> : null}
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-xl font-bold">{me ? twoNames(me.nama) : `Cabang ${nama(cabang)}`}</span>
-                <span className="text-[13px] text-white/80">{me && w.amountRank ? `#${w.amountRank} amount` : 'Marketing Kendal'}</span>
+                <span className="text-[13px] text-white/80">{me && w.amountRank ? `#${w.amountRank} amount` : NAMA_APP}</span>
               </span>
             </span>
             <span className="pointer-events-none absolute -bottom-3 -right-6 text-white/[0.16]"><BrandArt b={b || 'mobilku'} className="h-20 w-48" /></span>
@@ -230,7 +231,7 @@ export default function Wrapped({ c, me, onClose }: { c: Ctx; me: Orang | null; 
   const dark = i === n - 1;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Kendal Wrapped" className="fixed inset-0 z-[65] flex justify-center bg-black">
+    <div role="dialog" aria-modal="true" aria-label={`${CABANG_JUDUL} Wrapped`} className="fixed inset-0 z-[65] flex justify-center bg-black">
       <div onClick={tap} className="relative flex h-dvh w-full max-w-xl select-none flex-col overflow-hidden text-white" style={{ background: cur.bg }}>
         <div className="grid gap-1 px-3.5 pt-[calc(env(safe-area-inset-top)+12px)]" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
           {slides.map((_, k) => <span key={k} className={`h-[3px] rounded-full ${k <= i ? (dark ? 'bg-neutral-900' : 'bg-white') : dark ? 'bg-neutral-900/20' : 'bg-white/30'}`} />)}

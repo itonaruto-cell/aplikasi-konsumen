@@ -1,3 +1,4 @@
+import { NAMA_APP } from '../../lib/cabang';
 // Halaman login: "Masuk dengan Google"
 export const dynamic = 'force-dynamic';
 
@@ -16,14 +17,14 @@ export default async function LoginPage({
   const error = sp.error ? MESSAGES[sp.error] || MESSAGES.gagal : '';
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-[#1F4E78] px-6 text-white">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[#131A36] px-6 text-white">
       {/* Data akun & performa yang disimpan di HP dihapus saat keluar / sebelum masuk */}
-      <script dangerouslySetInnerHTML={{ __html: "try{localStorage.removeItem('mk-cache-akun');localStorage.removeItem('mk-cache-performa')}catch(e){}" }} />
+      <script dangerouslySetInnerHTML={{ __html: "try{['mkt-kudus-akun','mkt-kudus-performa','mk-cache-akun','mk-cache-performa'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}" }} />
       <div className="w-full max-w-sm">
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-white/10">
           <img src="/icon-192.png" alt="" className="h-16 w-16 rounded-2xl" />
         </div>
-        <h1 className="mt-6 text-center text-3xl font-semibold tracking-tight">Marketing Kendal</h1>
+        <h1 className="mt-6 text-center text-3xl font-semibold tracking-tight">{NAMA_APP}</h1>
         <p className="mt-2 text-center text-sm text-white/70">Masuk dengan akun Google yang sudah didaftarkan owner.</p>
 
         {sp.keluar && !error && (

@@ -1,4 +1,5 @@
 'use client';
+import { NAMA_APP } from '../lib/cabang';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import PerformaPanel from './PerformaPanel';
 import { KUNCI_AKUN, bacaCache, hapusCache, mulaiAmbilPerforma, simpanCache } from '../lib/cache-hp';
@@ -66,7 +67,7 @@ export default function Home() {
         <div className="mx-auto w-full max-w-xl px-4 pt-[calc(env(safe-area-inset-top)+14px)]">
           <p className="flex items-center gap-2.5 text-[21px] font-bold tracking-tight">
             <img src="/icon-192.png" alt="" width={30} height={30} className="h-[30px] w-[30px] shrink-0 rounded-full bg-white" />
-            Marketing Kendal
+            {NAMA_APP}
           </p>
           {error ? (
             <div className="mt-6 rounded-2xl bg-red-50 p-4 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-300">

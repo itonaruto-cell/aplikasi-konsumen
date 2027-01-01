@@ -78,7 +78,7 @@ export async function bacaBlokSheet(segar = false): Promise<BlokSheet | null> {
   return x;
 }
 
-// Bulan file pantauan dari namanya, mis. "PANTAUAN CABANG KENDAL NOVEMBER 2026 (APP)" → 2026-11
+// Bulan file pantauan dari namanya, mis. "PANTAUAN CABANG KUDUS NOVEMBER 2026 (APP)" → 2026-11
 const NAMA_BLN = ['JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI', 'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'];
 function bulanSumber(s: string): string {
   const u = s.toUpperCase();

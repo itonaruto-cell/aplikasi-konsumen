@@ -2,8 +2,6 @@
 // Selama sheet belum memakai namanya, aplikasi menampilkan baris itu atas nama orang tersebut.
 // Kalau sheet pantauan sudah memakai nama aslinya, baris kosong itu hilang dan pemetaan ini tidak berpengaruh.
 export const ISI_POSISI: Record<string, string> = {
-  'MAO MOTOR': 'AGUS',
-  'CMO MOTOR': 'YOGA',
 };
 
 // Nama pengisi untuk baris posisi kosong, atau null
@@ -17,7 +15,7 @@ export const PIC_TAMBAHAN = Object.values(ISI_POSISI);
 
 // Tim tetap (urutan tampil). Dipakai melengkapi daftar dari pantauan, mis. awal bulan saat tabel sales file baru
 // masih kosong sehingga sebagian nama belum terkirim. Nama dari pantauan tetap diutamakan kalau ada.
-export const TIM_TETAP = ['MUHAMMAD NAUFAL RAFLI AL HAFIZ', 'YOGA PRASETYA', 'MUHAMMAD RIZAL HIMAWAN', 'AGUS IRSYAAD TAUFIQURRAHMAN'];
+export const TIM_TETAP = [] as string[];
 export const NAMA_OWNER = 'NIKO WIDYASMARA';
 const BUKAN_KUNCI = /^(MUHAMMAD|MUH|MOH|M\.?|MOCH|MOCHAMAD)$/i;
 /** Kata pengenal nama: NAUFAL, YOGA, RIZAL, AGUS, NIKO … */
@@ -32,7 +30,7 @@ export function gabungTim(dariData: string[], urut: string[]): string[] {
 }
 
 // Peran PIC (ditampilkan di simulasi proyeksi). Dicocokkan per kata nama, mis. "MUHAMMAD RIZAL HIMAWAN" → RIZAL.
-export const PERAN_PIC: Record<string, 'MAO' | 'CMO'> = { RIZAL: 'MAO', NAUFAL: 'CMO', AGUS: 'MAO', YOGA: 'CMO' };
+export const PERAN_PIC: Record<string, 'MAO' | 'CMO'> = {};
 export function peranDari(nama: string): 'MAO' | 'CMO' | null {
   const kata = String(nama || '').toUpperCase().split(/\s+/);
   for (const k of kata) if (PERAN_PIC[k]) return PERAN_PIC[k];
