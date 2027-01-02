@@ -1,22 +1,26 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { verifySession, SESSION_COOKIE } from '../../../lib/session';
-import { getRole } from '../../../lib/access';
-import { bacaKudus, bolehKudus, simpanCatatanKudus } from '../../../lib/kudus-store';
+import { getRole, izinRekap } from '../../../lib/access';
+import { bacaKudus, simpanCatatanKudus } from '../../../lib/kudus-store';
 
 export const dynamic = 'force-dynamic';
 
-// Rekap Cabang Kudus: hanya akun pribadi pemilik (lihat KUDUS_EMAIL). Akun lain selalu 404.
+// Rekap Cabang Kudus: pemilik (KUDUS_EMAIL) penuh; akun bertanda +rekap hanya membaca LTV & konsumen. Akun lain selalu 404.
 async function akses(req: NextRequest) {
   const s = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
-  if (!s || !bolehKudus(s.email) || !(await getRole(s.email))) return null;
-  return s;
+  const izin = s ? izinRekap(s.email) : '';
+  if (!s || !izin || !(await getRole(s.email))) return null;
+  return izin;
 }
 const tidakAda = () => NextResponse.json({ error: 'Tidak ditemukan.' }, { status: 404 });
 
 export async function GET(req: NextRequest) {
-  if (!(await akses(req))) return tidakAda();
+  const izin = await akses(req);
+  if (!izin) return tidakAda();
   try {
-    return NextResponse.json(await bacaKudus(), { headers: { 'Cache-Control': 'no-store' } });
+    const isi = await bacaKudus();
+    // No HP, noted, dan rekap agent milik pemilik: tidak pernah dikirim ke akun lain
+    return NextResponse.json(izin === 'penuh' ? isi : { konsumen: isi.konsumen, agent: [], catatan: [], baca: true }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     console.error('Gagal membaca rekap Kudus:', err);
     return NextResponse.json({ error: 'Rekap Kudus belum bisa dibaca. Coba lagi sebentar.' }, { status: 500 });
@@ -24,7 +28,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await akses(req))) return tidakAda();
+  if ((await akses(req)) !== 'penuh') return tidakAda();
   const b = await req.json().catch(() => null) as Record<string, unknown> | null;
   const kunci = String(b?.kunci ?? '').trim().slice(0, 120);
   const jenis = b?.jenis === 'agent' ? 'agent' : 'konsumen';

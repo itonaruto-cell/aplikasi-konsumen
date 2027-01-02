@@ -1,4 +1,5 @@
 import { sheetsApi } from './sheets-api';
+import { bolehKudus } from './kudus-akses';
 
 // Siapa boleh masuk & perannya.
 // - OWNER_EMAIL (Environment Variable di Vercel): selalu owner, pisahkan dengan koma kalau lebih dari satu.
@@ -11,6 +12,8 @@ import { sheetsApi } from './sheets-api';
 //     tim      = hanya performa tim
 // - AKSES_TAMBAHAN (Environment Variable di Vercel): email=peran, pisahkan dengan koma. Kalau email itu juga ada di tab
 //   AKSES, peran di tab AKSES yang dipakai. Tidak bisa memberi peran owner.
+//   Tambahkan +rekap (mis. a@gmail.com=konsumen+rekap) untuk membuka rekap LTV & konsumen Kudus (tanpa No HP, noted, agent)
+//   dan angka performa Kendal (tanpa nama konsumen).
 //   Email yang tidak ada di daftar tidak bisa masuk. ROLE kosong/lainnya dianggap "tim".
 
 export type Role = 'owner' | 'spv' | 'konsumen' | 'tim';
@@ -88,9 +91,19 @@ function aksesTambahan(): Map<string, Role> {
   const map = new Map<string, Role>();
   for (const x of (process.env.AKSES_TAMBAHAN || '').split(',')) {
     const [email, role] = x.split('=').map((t) => t.trim().toLowerCase());
-    if (email?.includes('@')) map.set(email, role === 'spv' || role === 'konsumen' ? role : 'tim');
+    if (email?.includes('@')) { const r = (role || '').split('+')[0]; map.set(email, r === 'spv' || r === 'konsumen' ? r : 'tim'); }
   }
   return map;
+}
+
+// Izin rekap Kudus & arsip Kendal: 'penuh' = pemilik, 'baca' = akun bertanda +rekap di AKSES_TAMBAHAN, '' = tidak ada
+export function izinRekap(email: string): 'penuh' | 'baca' | '' {
+  const e = email.trim().toLowerCase();
+  if (bolehKudus(e)) return 'penuh';
+  return (process.env.AKSES_TAMBAHAN || '').toLowerCase().split(',').some((x) => {
+    const [em, role] = x.split('=').map((t) => t.trim());
+    return em === e && (role || '').split('+').slice(1).includes('rekap');
+  }) ? 'baca' : '';
 }
 
 export async function getRole(email: string): Promise<Role | null> {

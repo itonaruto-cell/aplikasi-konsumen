@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { verifySession, SESSION_COOKIE } from '../../../lib/session';
-import { getRole } from '../../../lib/access';
+import { getRole, izinRekap } from '../../../lib/access';
 import { arsipkan, isiSales, loadPerforma } from '../../../lib/performa';
 import { kosongkanBulan, perluDikosongkan } from '../../../lib/performa-kosong';
 import { bacaArsip } from '../../../lib/performa-arsip';
-import { fileKendal } from '../../../lib/arsip-kendal';
+import { angkaSaja, fileKendal } from '../../../lib/arsip-kendal';
 import { rapikanPerforma } from '../../../lib/sales-brand';
 import { lengkapiNamaKonsumen } from '../../../lib/performa-nama';
 import type { Performa } from '../../../lib/performa-types';
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     // ?bulan=YYYY-MM: data bulan yang sudah diarsipkan (hanya dibaca)
     const bulan = req.nextUrl.searchParams.get('bulan') || '';
     if (/^\d{4}-\d{2}$/.test(bulan)) {
-      const kendal = fileKendal(req, s.email);
+      const kendal = fileKendal(req, s.email, true);
       const a = kendal === null ? null : await bacaArsip<Performa>(bulan, 'performa', kendal);
       if (!a) return NextResponse.json({ error: 'Arsip bulan itu tidak ada.' }, { status: 404 });
       // UPDATE PER file salinan bisa sudah tanggal bulan berikutnya: pakai akhir bulan arsip supaya label bulan benar
@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
       const updated = String(a.updated || '').slice(0, 7) === bulan ? a.updated : new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
       const rapi = rapikanPerforma({ ...a, updated });
       // Database konsumen sekarang milik Kudus: nama konsumen Kendal tidak dicarikan di sana
-      return NextResponse.json({ ...(kendal ? rapi : await lengkapiNamaKonsumen(rapi)), arsip: bulan }, { headers: { 'Cache-Control': 'no-store' } });
+      return NextResponse.json({ ...(kendal ? (izinRekap(s.email) === 'penuh' ? rapi : angkaSaja(rapi)) : await lengkapiNamaKonsumen(rapi)), arsip: bulan }, { headers: { 'Cache-Control': 'no-store' } });
     }
     const mentah = await loadPerforma();
     const data = mentah && await lengkapiNamaKonsumen(mentah).catch(() => mentah);

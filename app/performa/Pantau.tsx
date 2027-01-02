@@ -366,7 +366,7 @@ function BrandTab({ c, b, push, bulan, lama, extra, onInject, onTargetMa }: { c:
     <div className="lg:columns-2 lg:gap-6 lg:[&>*]:break-inside-avoid">
       <Hero title={`${B.label.toUpperCase()} · ${bulan.toUpperCase()}`}
         amount={tot.amount as Sales | null} unit={tot.unit as Sales | null} today={c.today} b={b} lama={lama} lbl={labelLalu(c.data.updated)}
-        onCair={() => push({ t: 'cair', brand: b })} />
+        onCair={data.angkaSaja ? undefined : () => push({ t: 'cair', brand: b })} />
       {extra}
       {b === 'motorku' && <RincianMotor c={c} />}
 
@@ -709,7 +709,7 @@ export default function Pantau({ c, me, akun, push, pengumuman, isOwner, onPengu
             {/* Achievement dulu: cabang, lalu Mobilku & Motorku */}
             <Hero title={`${nama(data.cabang).toUpperCase()} · ${bulan.toUpperCase()}`}
               amount={data.cabangTotal?.amount || null} unit={data.cabangTotal?.unit || null} today={c.today} lama={lama} lbl={labelLalu(c.data.updated)}
-              onCair={() => push({ t: 'cair' })} />
+              onCair={data.angkaSaja ? undefined : () => push({ t: 'cair' })} />
             <BrandCards c={c} goBrand={go} />
             <PengumumanList list={pengumuman} brand="semua" isOwner={isOwner} onChanged={onPengumuman} />
             <NotifPrompt nama={me?.nama || ''} />
