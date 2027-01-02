@@ -2,6 +2,7 @@
 import { NAMA_APP } from '../lib/cabang';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import PerformaPanel from './PerformaPanel';
+import Motivasi from './Motivasi';
 import { KUNCI_AKUN, bacaCache, hapusCache, mulaiAmbilPerforma, simpanCache } from '../lib/cache-hp';
 
 // Dimuat terpisah saat dibuka pertama kali (tidak memperlambat pembukaan aplikasi)
@@ -89,9 +90,10 @@ export default function Home() {
   }
 
   const canKonsumen = me.role === 'owner' || me.role === 'spv' || me.role === 'konsumen';
-  return (
+  return (<>
+    <Motivasi nama={me.perfName || me.name} />
     <PerformaPanel me={me}
       cari={canKonsumen ? (reloadKey) => <Suspense fallback={<Memuat />}><CariKonsumen me={me} reloadKey={reloadKey} /></Suspense> : undefined}
       aktivitas={me.role === 'owner' ? (reloadKey) => <Suspense fallback={<Memuat />}><AktivitasTim reloadKey={reloadKey} /></Suspense> : undefined} />
-  );
+  </>);
 }
