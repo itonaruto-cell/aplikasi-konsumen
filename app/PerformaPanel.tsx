@@ -36,7 +36,6 @@ import { suratTerbuka } from '../lib/surat-buka';
 const AlatPdf = lazy(() => import('./performa/AlatPdf'));
 const TargetMaintain = lazy(() => import('./performa/TargetMaintain'));
 const Kudus = lazy(() => import('./performa/Kudus'));
-import { bolehKudus } from '../lib/kudus-akses';
 import { bacaBuka } from '../lib/banding-draf';
 const PdfSurvey = lazy(() => import('./performa/PdfSurvey'));
 const ReportSurveyPage = lazy(() => import('./performa/ReportSurvey'));
@@ -51,7 +50,7 @@ const PeringatanData = lazy(() => import('./performa/Kesehatan').then((m) => ({ 
 // Bahan survey, Insentif, dan Inject P3 dibuka dari halaman Saya.
 // Data performa boleh dilihat semua akun terdaftar; nomor HP / kontrak / alamat konsumen tidak pernah dikirim ke sini.
 
-type Akun = { email: string; name?: string; role: 'owner' | 'spv' | 'konsumen' | 'tim'; perfName?: string | null };
+type Akun = { email: string; name?: string; role: 'owner' | 'spv' | 'konsumen' | 'tim'; perfName?: string | null; rekap?: 'penuh' | 'baca' | '' };
 type Page = 'pantau' | 'plan' | 'juara' | 'rute' | 'cari' | 'saya' | 'aktivitas' | 'bahan' | 'insentif' | 'inject' | 'laporan' | 'prospek' | 'sinkron' | 'sk' | 'kesehatan' | 'banding' | 'pdf' | 'report' | 'proyeksi' | 'mutasi' | 'surat' | 'alatpdf' | 'bcp' | 'targetma' | 'kudus';
 type Slot = (reloadKey: number) => ReactNode;
 const SEEN_KEY = 'ck_story_seen';
@@ -325,7 +324,11 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
   }, [c, me]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------- Tombol kembali Android: tutup panel / sorotan / balik ke Pantau ---------- */
-  const push = (v: View) => setStack((s) => [...s, v]);
+  const push = (v: View) => {
+    // Arsip yang hanya boleh dilihat angkanya: daftar konsumen & MA tidak dibuka
+    if (data?.angkaSaja && v.t !== 'orang') { setToast('Arsip Kendal hanya menampilkan angka.'); return; }
+    setStack((s) => [...s, v]);
+  };
   const depth = ovN + stack.length + (story !== null ? 1 : 0) + riwayatHal.length;
   const prevDepth = useRef(0);
   const fromPop = useRef(false);
@@ -421,7 +424,7 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
             {err}
             <button onClick={reload} className="mt-3 block min-h-11 rounded-full bg-red-700 px-5 font-semibold text-white">Coba lagi</button>
           </div>
-        ) : k === 'pantau' && kosong && !arsip && bolehKudus(akun.email) ? <Kudus />
+        ) : k === 'pantau' && kosong && !arsip && akun.rekap ? <Kudus />
           : !data || !c || (kosong && !arsip && k === 'pantau') ? (
           <div className="mx-4 mt-4 rounded-2xl border border-neutral-200 p-8 text-center dark:border-neutral-800">
             <p className="font-semibold">Belum ada data performa</p>
@@ -448,11 +451,11 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
             {k === 'surat' && <SuratPage akun={akun} reloadKey={reloadKey} />}
             {k === 'alatpdf' && <AlatPdf />}
             {k === 'targetma' && <TargetMaintain c={c} me={me} akun={akun} />}
-            {k === 'kudus' && bolehKudus(akun.email) && <Kudus />}
+            {k === 'kudus' && akun.rekap && <Kudus />}
             {k === 'prospek' && <ProspekPage akun={akun} tim={staf.map((x) => x.nama)} reloadKey={reloadKey} cabang={String(data?.cabang || CABANG_JUDUL)} />}
             {k === 'juara' && <Juara c={c} me={me} push={push} storyList={storyList} seen={(s) => seen.includes(storyKey(s))} openStory={setStory} />}
             {k === 'rute' && <Rute key={`${rute.mode}-${rute.brand}-${rute.n}`} data={data} push={push} mode0={rute.mode} brand0={rute.n ? rute.brand : (me && brandOf(me)) || 'semua'} />}
-            {k === 'saya' && <Saya c={c} me={me} akun={akun} onKendal={bolehKudus(akun.email) ? bukaKendal : undefined} push={push} onCari={cari ? () => go('cari') : undefined} onAktivitas={aktivitas ? () => go('aktivitas') : undefined} onWrapped={() => setWrap(true)} onBahan={() => go('bahan')} onInsentif={() => go('insentif')} onInject={() => go('inject')} onJuara={() => go('juara')} onLaporan={() => { setLapAwal('achievement'); go('laporan'); }} onReportSore={() => { setLapAwal('sore'); go('laporan'); }} onArsip={() => bukaArsip()} onProspek={() => go('prospek')} onSK={() => go('sk')} onBanding={() => go('banding')} onPdf={() => go('pdf')} onReport={() => go('report')} onBcp={() => go('bcp')} onTargetMa={() => go('targetma')} onKudus={bolehKudus(akun.email) ? () => go('kudus') : undefined} onProyeksi={() => go('proyeksi')} onMutasi={() => go('mutasi')} onSurat={() => go('surat')} onAlatPdf={() => go('alatpdf')} onKesehatan={akun.role === 'owner' ? () => go('kesehatan') : undefined} onSinkron={akun.role === 'owner' ? () => go('sinkron') : undefined} onPengumuman={akun.role === 'owner' ? () => setFormP(true) : undefined} />}
+            {k === 'saya' && <Saya c={c} me={me} akun={akun} onKendal={akun.rekap ? bukaKendal : undefined} push={push} onCari={cari ? () => go('cari') : undefined} onAktivitas={aktivitas ? () => go('aktivitas') : undefined} onWrapped={() => setWrap(true)} onBahan={() => go('bahan')} onInsentif={() => go('insentif')} onInject={() => go('inject')} onJuara={() => go('juara')} onLaporan={() => { setLapAwal('achievement'); go('laporan'); }} onReportSore={() => { setLapAwal('sore'); go('laporan'); }} onArsip={() => bukaArsip()} onProspek={() => go('prospek')} onSK={() => go('sk')} onBanding={() => go('banding')} onPdf={() => go('pdf')} onReport={() => go('report')} onBcp={() => go('bcp')} onTargetMa={() => go('targetma')} onKudus={akun.rekap ? () => go('kudus') : undefined} onProyeksi={() => go('proyeksi')} onMutasi={() => go('mutasi')} onSurat={() => go('surat')} onAlatPdf={() => go('alatpdf')} onKesehatan={akun.role === 'owner' ? () => go('kesehatan') : undefined} onSinkron={akun.role === 'owner' ? () => go('sinkron') : undefined} onPengumuman={akun.role === 'owner' ? () => setFormP(true) : undefined} />}
           </>
         )
   );

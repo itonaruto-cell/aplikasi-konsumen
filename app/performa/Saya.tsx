@@ -12,7 +12,7 @@ import { BULAN_KENDAL } from '../../lib/arsip-aktif';
 
 const namaBulanPanjang = (b: string) => new Date(`${b}-01T00:00:00Z`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-type Me = { email: string; name?: string; role: 'owner' | 'spv' | 'konsumen' | 'tim' };
+type Me = { email: string; name?: string; role: 'owner' | 'spv' | 'konsumen' | 'tim'; rekap?: 'penuh' | 'baca' | '' };
 
 export default function Saya({ c, me, akun, push, onCari, onAktivitas, onWrapped, onBahan, onInsentif, onInject, onJuara, onPengumuman, onLaporan, onProspek, onSinkron, onSK, onKesehatan, onBanding, onPdf, onReport, onProyeksi, onMutasi, onSurat, onAlatPdf, onReportSore, onArsip, onBcp, onTargetMa, onKudus, onKendal }: {
   c: Ctx; me: Orang | null; akun: Me; push: Push; onCari?: () => void; onAktivitas?: () => void; onWrapped?: () => void;
@@ -52,11 +52,11 @@ export default function Saya({ c, me, akun, push, onCari, onAktivitas, onWrapped
       { judul: 'Papan juara', sub: 'Peringkat amount, unit, visit, dan maintain', ico: ico('trophy'), on: onJuara },
       { judul: 'Insentif', sub: 'Hasil hitungan HO dan simulasi bulan ini', ico: ico('value'), on: onInsentif },
     ], { id: 'laporan', ikon: 'chart', warna: WARNA.biru }],
-    ['Kudus (pribadi)', [
-      { judul: 'Rekap sales Kudus 2023–2026', sub: 'LTV & status top up konsumen Mobilku, agent retail, No HP & noted', ico: ico('chart'), on: onKudus },
+    ['Rekap Kudus', [
+      { judul: 'Rekap sales Kudus 2023–2026', sub: akun.rekap === 'penuh' ? 'LTV & status top up konsumen Mobilku, agent retail, No HP & noted' : 'LTV & status top up konsumen Mobilku', ico: ico('chart'), on: onKudus },
     ], { id: 'kudus', ikon: 'pin', warna: WARNA.emas }],
     ['Marketing Kendal (arsip)', BULAN_KENDAL.map((b) => ({
-      judul: `Kendal ${namaBulanPanjang(b)}`, sub: 'Sales, aktivitas, konsumen cair & order in tim Kendal', ico: ico('list'),
+      judul: `Kendal ${namaBulanPanjang(b)}`, sub: akun.rekap === 'penuh' ? 'Sales, aktivitas, konsumen cair & order in tim Kendal' : 'Angka sales & aktivitas tim Kendal', ico: ico('list'),
       on: onKendal && (() => onKendal(b)),
     })), { id: 'kendal', ikon: 'list', warna: WARNA.biru }],
     ['Kelola (owner)', [

@@ -1,5 +1,5 @@
 'use client';
-// Rekap sales Cabang Kudus 2023–2026 (hanya akun pribadi pemilik).
+// Rekap sales Cabang Kudus 2023–2026 (pemilik: lengkap; akun +rekap: hanya LTV & konsumen, tanpa No HP & noted).
 // Tiga bagian: ringkasan LTV, daftar konsumen Mobilku (status top up), dan agent retail / PT & CV.
 // No HP & noted diisi sendiri dan disimpan ke tab CATATAN di file rekap Kudus.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -8,7 +8,7 @@ import { Ico, Kosong, PillSeg, UnderTabs } from './parts';
 import { FIELD, Lembar } from './form';
 import { nama, nf } from './ui';
 
-type Data = { konsumen: KonsumenKudus[]; agent: AgentKudus[]; catatan: CatatanKudus[] };
+type Data = { konsumen: KonsumenKudus[]; agent: AgentKudus[]; catatan: CatatanKudus[]; baca?: boolean };
 type Tab = 'ltv' | 'konsumen' | 'agent';
 type Status = 'semua' | 'belum' | 'sudah' | 'catatan';
 type Pilih = { jenis: 'konsumen'; k: KonsumenKudus } | { jenis: 'agent'; a: AgentKudus };
@@ -93,12 +93,13 @@ export default function Kudus() {
         <div className="mt-4 grid grid-cols-3 gap-2">
           <Angka label="Konsumen Mobilku" v={nf.format(konsumen.length)} />
           <Angka label="Sudah top up" v={pct(konsumen.length ? totTopup / konsumen.length : 0, 0)} />
-          <Angka label="Agent retail" v={nf.format(retailMobil.length + retailMotor.length)} />
+          {data.baca ? <Angka label="LTV rata-rata" v={pct(konsumen.length ? konsumen.reduce((s, k) => s + k.ltv, 0) / konsumen.length : 0, 0)} />
+            : <Angka label="Agent retail" v={nf.format(retailMobil.length + retailMotor.length)} />}
         </div>
       </div>
 
       <div className="sticky top-0 z-10 mt-3 bg-white/95 backdrop-blur dark:bg-neutral-950/95">
-        <UnderTabs value={tab} onChange={(v) => { setTab(v); setCari(''); setBatas(50); }} options={[['ltv', 'LTV'], ['konsumen', 'Konsumen'], ['agent', 'Agent']]} />
+        <UnderTabs value={tab} onChange={(v) => { setTab(v); setCari(''); setBatas(50); }} options={data.baca ? [['ltv', 'LTV'], ['konsumen', 'Konsumen']] : [['ltv', 'LTV'], ['konsumen', 'Konsumen'], ['agent', 'Agent']]} />
       </div>
 
       {tab === 'ltv' && (
@@ -138,7 +139,7 @@ export default function Kudus() {
 
       {tab === 'konsumen' && (
         <div className="px-4 pt-3">
-          <Cari value={cari} onChange={(v) => { setCari(v); setBatas(50); }} placeholder="Cari nama, no customer, tipe, no HP" />
+          <Cari value={cari} onChange={(v) => { setCari(v); setBatas(50); }} placeholder={data.baca ? 'Cari nama, no customer, tipe' : 'Cari nama, no customer, tipe, no HP'} />
           <div className="mt-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
             <select value={rentang} onChange={(e) => { setRentang(e.target.value); setBatas(50); }}
               className="min-h-10 shrink-0 rounded-full border border-neutral-200 bg-white px-3 text-sm font-semibold dark:border-neutral-800 dark:bg-neutral-950">
@@ -147,7 +148,7 @@ export default function Kudus() {
               {RENTANG.map((r) => <option key={r} value={r}>LTV {r}</option>)}
             </select>
             <PillSeg value={status} onChange={(v) => { setStatus(v); setBatas(50); }} rapat
-              options={[['semua', 'Semua'], ['belum', 'Belum top up'], ['sudah', 'Sudah top up'], ['catatan', 'Ada catatan']]} />
+              options={[['semua', 'Semua'], ['belum', 'Belum top up'], ['sudah', 'Sudah top up'], ...(data.baca ? [] : [['catatan', 'Ada catatan'] as [Status, string]])]} />
           </div>
           <p className="mt-3 px-1 text-[13px] text-neutral-500">{daftarK.length} konsumen</p>
           <div className="mt-2 space-y-2">
@@ -213,7 +214,7 @@ export default function Kudus() {
         </div>
       )}
 
-      {pilih && <Detail p={pilih} c={cat.get(pilih.jenis === 'konsumen' ? pilih.k.kontrak : pilih.a.kunci)} onClose={() => setPilih(null)} onSimpan={simpanCat} />}
+      {pilih && <Detail baca={data.baca} p={pilih} c={cat.get(pilih.jenis === 'konsumen' ? pilih.k.kontrak : pilih.a.kunci)} onClose={() => setPilih(null)} onSimpan={simpanCat} />}
     </div>
   );
 }
@@ -250,7 +251,7 @@ function Baris({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Detail({ p, c, onClose, onSimpan }: { p: Pilih; c?: CatatanKudus; onClose: () => void; onSimpan: (c: CatatanKudus) => void }) {
+function Detail({ p, c, baca, onClose, onSimpan }: { p: Pilih; baca?: boolean; c?: CatatanKudus; onClose: () => void; onSimpan: (c: CatatanKudus) => void }) {
   const [hp, setHp] = useState(c?.hp || '');
   const [noted, setNoted] = useState(c?.noted || '');
   const [proses, setProses] = useState(false);
@@ -339,6 +340,7 @@ function Detail({ p, c, onClose, onSimpan }: { p: Pilih; c?: CatatanKudus; onClo
           </>
         )}
 
+        {!baca && <>
         <p className="mb-1.5 mt-5 text-[13px] font-bold text-neutral-500">No HP {p.jenis === 'konsumen' ? 'konsumen' : 'agent'}</p>
         <input value={hp} onChange={(e) => setHp(e.target.value)} inputMode="tel" placeholder="08xx…" className={FIELD} />
         {!!hp.replace(/\D/g, '') && (
@@ -355,6 +357,7 @@ function Detail({ p, c, onClose, onSimpan }: { p: Pilih; c?: CatatanKudus; onClo
           {proses ? 'Menyimpan…' : 'Simpan'}
         </button>
         {pesan && <p className={`mt-2 text-center text-[13px] ${pesan === 'Tersimpan' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>{pesan}</p>}
+        </>}
       </div>
     </Lembar>
   );

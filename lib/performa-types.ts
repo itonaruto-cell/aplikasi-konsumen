@@ -82,6 +82,7 @@ export type Aktivitas = {
 export type Performa = {
   cabang: string;
   arsip?: string;           // ditambahkan server: YYYY-MM kalau ini data arsip bulan lalu (hanya dibaca)
+  angkaSaja?: boolean;      // ditambahkan server: arsip tanpa daftar konsumen & MA (akun yang hanya boleh melihat angka)
   menunggu?: string;        // ditambahkan server: YYYY-MM file pantauan yang masih terkirim; bulan berjalan ditampilkan kosong
   aktivitasLama?: string;   // ditambahkan server: YYYY-MM kalau visit/maintain yang terkirim masih bulan lalu (ikut dikosongkan)
   updated: string | null;   // tanggal "UPDATE PER" di sheet
