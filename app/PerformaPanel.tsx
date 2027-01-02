@@ -442,7 +442,7 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
             {k === 'sinkron' && akun.role === 'owner' && <Sinkron />}
             {k === 'sk' && <TanyaSK akun={akun} reloadKey={reloadKey} />}
             {k === 'kesehatan' && akun.role === 'owner' && <Kesehatan data={dataLive} />}
-            {k === 'pdf' && <PdfSurvey />}
+            {k === 'pdf' && <PdfSurvey petugas={akun.perfName || akun.name || ''} />}
             {k === 'mutasi' && <RekapMutasi />}
             {k === 'proyeksi' && <ProyeksiPage c={c} me={me} akun={akun} onFoto={() => { setLapAwal('proyeksi'); go('laporan'); }} />}
             {k === 'report' && <ReportSurveyPage akun={akun} reloadKey={reloadKey} onBanding={() => go('banding')} onBcp={() => go('bcp')} />}

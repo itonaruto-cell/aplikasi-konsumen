@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { bagiPdf, buatPdfFoto } from '../../lib/pdf-foto';
 import { FIELD } from './form';
 import { Ico } from './parts';
+import KeteranganFoto, { pasangKeterangan, type Catatan, type Keterangan } from './KeteranganFoto';
 import GabungMutasi from './GabungMutasi';
 import { PilihCaraSimpan, kirimFile } from './cara-simpan';
 import FilterFoto, { FILTER_AWAL, terapkanFilter, type PilihanFilter } from './FilterFoto';
@@ -27,8 +28,18 @@ export const KATEGORI_PDF: { k: string; nama: string; isi: string }[] = [
   { k: 'persetujuan', nama: 'PERSETUJUAN PASANGAN', isi: 'SS WhatsApp, SS bukti VC, SS get contact' },
 ];
 
-// asli = foto sebelum difilter, supaya filter bisa diganti / dibatalkan kapan saja
-type Foto = { id: string; kat: string; blob: Blob; w: number; h: number; urut: number; asli?: Blob; filter?: PilihanFilter };
+// asli = foto sebelum difilter / diberi keterangan, supaya bisa diganti atau dibatalkan kapan saja
+type Foto = { id: string; kat: string; blob: Blob; w: number; h: number; urut: number; asli?: Blob; filter?: PilihanFilter; ket?: Keterangan };
+
+// Susun ulang dari foto asli: filter dulu, lalu keterangan
+async function susunFoto(x: Foto, filter?: PilihanFilter, ket?: Keterangan): Promise<Foto> {
+  const asli = x.asli || x.blob;
+  const f = filter && filter.f !== 'asli' ? filter : undefined, k = ket?.list.length ? ket : undefined;
+  let j = await terapkanFilter(asli, f?.f || 'asli', f?.kuat || 0);
+  if (!f) j = { ...j, blob: asli };
+  if (k) j = await pasangKeterangan(j.blob, k);
+  return { ...x, ...j, asli: f || k ? asli : undefined, filter: f, ket: k };
+}
 type Info = { nama: string; kualitas: 'normal' | 'hemat'; namaFile?: Record<string, string> };
 
 /* ---------- Penyimpanan di HP (IndexedDB) ---------- */
@@ -89,9 +100,9 @@ async function pdfKategori(kat: { nama: string }, foto: Foto[], nama: string, se
   });
 }
 
-function Thumb({ f, i, n, kat, onGeser, onPindah, onHapus, onFilter }: {
+function Thumb({ f, i, n, kat, onGeser, onPindah, onHapus, onFilter, onKet }: {
   f: Foto; i: number; n: number; kat: string;
-  onGeser: (d: -1 | 1) => void; onPindah: (k: string) => void; onHapus: () => void; onFilter: () => void;
+  onGeser: (d: -1 | 1) => void; onPindah: (k: string) => void; onHapus: () => void; onFilter: () => void; onKet: () => void;
 }) {
   const [url, setUrl] = useState('');
   useEffect(() => { const u = URL.createObjectURL(f.blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [f.blob]);
@@ -103,6 +114,9 @@ function Thumb({ f, i, n, kat, onGeser, onPindah, onHapus, onFilter }: {
         <span className="absolute left-1 top-1 rounded-md bg-black/60 px-1.5 text-[11px] font-bold text-white">{i + 1}</span>
         <button onClick={onFilter} aria-label={`Perjelas foto ${i + 1} dengan filter`} className="absolute inset-0 flex items-end justify-end p-1.5">
           <span className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${f.filter ? 'bg-[#EDBB3F] text-[#18213F]' : 'bg-black/65 text-white'}`}>{f.filter ? 'Filter ✓' : 'Perjelas'}</span>
+        </button>
+        <button onClick={onKet} aria-label={`Keterangan / koreksi di foto ${i + 1}`} className="absolute right-0 top-0 p-1.5">
+          <span className={`block rounded-full px-2.5 py-1 text-[12px] font-bold text-white ${f.ket ? 'bg-red-700' : 'bg-black/65'}`}>{f.ket ? `Koreksi ${f.ket.list.length}` : '+ Koreksi'}</span>
         </button>
       </div>
       <div className="flex items-center justify-between gap-0.5 p-1">
@@ -119,13 +133,14 @@ function Thumb({ f, i, n, kat, onGeser, onPindah, onHapus, onFilter }: {
   );
 }
 
-export default function PdfSurvey() {
+export default function PdfSurvey({ petugas = '' }: { petugas?: string }) {
   const [foto, setFoto] = useState<Foto[] | null>(null);
   const [info, setInfo] = useState<Info>({ nama: '', kualitas: 'normal' });
   const [sibuk, setSibuk] = useState('');
   const [pesan, setPesan] = useState('');
   const [buka, setBuka] = useState<string | null>(null);
   const [saring, setSaring] = useState<Foto | null>(null);
+  const [ralat, setRalat] = useState<Foto | null>(null);
   const infoRef = useRef(info);
   infoRef.current = info;
 
@@ -166,11 +181,18 @@ export default function PdfSurvey() {
     const jadi: Foto[] = [];
     for (const [i, x] of list.entries()) {
       setSibuk(`Memperjelas foto ${i + 1}/${list.length}…`);
-      const asli = x.asli || x.blob;
-      try { jadi.push(p.f === 'asli' ? { ...x, blob: asli, asli: undefined, filter: undefined } : { ...x, ...(await terapkanFilter(asli, p.f, p.kuat)), asli, filter: p }); }
+      try { jadi.push(await susunFoto(x, p, x.ket)); }
       catch { setPesan(`Foto ${i + 1} gagal diperjelas.`); }
     }
     await ubah(jadi);
+    setSibuk('');
+  };
+  const pakaiKet = async (f: Foto, list: Catatan[]) => {
+    setRalat(null); setPesan(''); setSibuk('Memasang keterangan…');
+    try {
+      const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      await ubah([await susunFoto(f, f.filter, { list, petugas: petugas.trim().toUpperCase(), tgl })]);
+    } catch { setPesan('Keterangan gagal dipasang. Coba lagi.'); }
     setSibuk('');
   };
   const mulaiBaru = async () => {
@@ -233,7 +255,7 @@ export default function PdfSurvey() {
                     <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-3">
                       {l.map((f, i) => (
                         <Thumb key={f.id} f={f} i={i} n={l.length} kat={k.nama} onGeser={(d) => geser(k.k, i, d)}
-                          onPindah={(kat) => ubah([{ ...f, kat, urut: Date.now() }])} onHapus={() => hapus(f.id)} onFilter={() => !sibuk && setSaring(f)} />
+                          onPindah={(kat) => ubah([{ ...f, kat, urut: Date.now() }])} onHapus={() => hapus(f.id)} onFilter={() => !sibuk && setSaring(f)} onKet={() => !sibuk && setRalat(f)} />
                       ))}
                     </div>
                   )}
@@ -259,6 +281,7 @@ export default function PdfSurvey() {
         })}
       </div>
 
+      {ralat && <KeteranganFoto foto={ralat.asli || ralat.blob} awal={ralat.ket?.list} onClose={() => setRalat(null)} onPakai={(l) => pakaiKet(ralat, l)} />}
       {saring && <FilterFoto asli={saring.asli || saring.blob} awal={saring.filter || FILTER_AWAL} jumlah={perKat(saring.kat).length} onClose={() => setSaring(null)} onPakai={(p, semua) => pakaiFilter(saring, p, semua)} />}
       {(sibuk || pesan) && <p role="status" className="mt-3 rounded-xl bg-neutral-100 px-3 py-2 text-[13px] leading-snug dark:bg-neutral-900">{sibuk || pesan}</p>}
       {foto.length > 0 && <button onClick={mulaiBaru} className="mt-4 min-h-11 text-[13px] font-semibold text-red-700 underline dark:text-red-400">Mulai survey baru (hapus semua foto)</button>}
