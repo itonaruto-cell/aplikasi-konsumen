@@ -1,17 +1,19 @@
 'use client';
 // Alat PDF serba guna, semuanya diproses di HP (file konsumen tidak diunggah ke mana pun):
-// JPG → PDF, gabung, PDF → JPG, pisah, putar, kompres, buka password, kecilkan JPG.
+// perjelas foto (filter scan), JPG → PDF, gabung, PDF → JPG, pisah, putar, kompres, buka password, kecilkan JPG.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { buatPdfFoto } from '../../lib/pdf-foto';
 import { ambilHalaman, bukaPdf, gabungPdf, muatPdfLib, PdfTerkunci, pdfDariRender, putarHalaman, renderJpeg, thumbnail } from './pdf-alat';
 import { keJpeg } from './PdfSurvey';
+import FilterFoto, { FILTER_AWAL, terapkanFilter, type PilihanFilter } from './FilterFoto';
 import { PilihCaraSimpan, kirimFile } from './cara-simpan';
 import { FIELD } from './form';
 import { Ico } from './parts';
 import { useOverlay } from '../overlay';
 
-type Alat = 'jpg2pdf' | 'gabung' | 'pdf2jpg' | 'pisah' | 'putar' | 'kompres' | 'kecilJpg' | 'buka';
+type Alat = 'perjelas' | 'jpg2pdf' | 'gabung' | 'pdf2jpg' | 'pisah' | 'putar' | 'kompres' | 'kecilJpg' | 'buka';
 const ALAT: { k: Alat; judul: string; sub: string; ikon: string; warna: string }[] = [
+  { k: 'perjelas', judul: 'Perjelas foto', sub: 'Filter scan: kertas putih, tulisan tajam', ikon: '✨', warna: 'bg-yellow-50 text-yellow-900 dark:bg-yellow-950/40 dark:text-yellow-200' },
   { k: 'jpg2pdf', judul: 'JPG ke PDF', sub: 'Foto jadi 1 PDF', ikon: '🖼️', warna: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200' },
   { k: 'gabung', judul: 'Gabung PDF', sub: 'Beberapa PDF jadi 1', ikon: '🗂️', warna: 'bg-violet-50 text-violet-800 dark:bg-violet-950/40 dark:text-violet-200' },
   { k: 'pdf2jpg', judul: 'PDF ke JPG', sub: 'Halaman jadi foto', ikon: '📷', warna: 'bg-sky-50 text-sky-800 dark:bg-sky-950/40 dark:text-sky-200' },
@@ -164,6 +166,91 @@ function Halaman({ thumbs, n, pilih, onTap, putar, label }: { thumbs: string[]; 
         );
       })}
     </div>
+  );
+}
+
+/* ---------- Perjelas foto (filter scan) ---------- */
+type FotoJelas = { id: string; nama: string; asli: Blob; blob: Blob; w: number; h: number; url: string; filter: PilihanFilter };
+function PerjelasFoto() {
+  const [list, setList] = useState<FotoJelas[]>([]);
+  const [pilih, setPilih] = useState<FotoJelas | null>(null);
+  const [sibuk, setSibuk] = useState('');
+  const [pesan, setPesan] = useState('');
+  const semua = useRef<FotoJelas[]>([]);
+  semua.current = list;
+  useEffect(() => () => semua.current.forEach((f) => URL.revokeObjectURL(f.url)), []);
+  // Foto baru langsung diberi filter Ajaib; ketuk fotonya untuk ganti filter / kekuatan
+  const tambah = async (files: File[]) => {
+    setPesan('');
+    for (const [i, f] of files.entries()) {
+      setSibuk(`Memperjelas foto ${i + 1}/${files.length}…`);
+      try {
+        const asli = (await keJpeg(f, 2600, 0.92)).blob;
+        const j = await terapkanFilter(asli, FILTER_AWAL.f, FILTER_AWAL.kuat);
+        const baru = { id: idAcak(i), nama: f.name.replace(/\.[^.]+$/, '') || `Foto ${i + 1}`, asli, ...j, url: URL.createObjectURL(j.blob), filter: FILTER_AWAL };
+        setList((x) => [...x, baru]);
+      } catch { setPesan(`${f.name} tidak bisa dibaca.`); }
+    }
+    setSibuk('');
+  };
+  const ganti = async (f: FotoJelas, p: PilihanFilter, ke: boolean) => {
+    setPilih(null);
+    const t = ke ? list : [f];
+    for (const [i, x] of t.entries()) {
+      setSibuk(`Memperjelas foto ${i + 1}/${t.length}…`);
+      try {
+        const j = await terapkanFilter(x.asli, p.f, p.kuat);
+        const url = URL.createObjectURL(j.blob);
+        setList((l) => l.map((y) => { if (y.id !== x.id) return y; URL.revokeObjectURL(y.url); return { ...y, ...j, url, filter: p }; }));
+      } catch { setPesan(`${x.nama} gagal diproses.`); }
+    }
+    setSibuk('');
+  };
+  const hapus = (id: string) => setList((x) => x.filter((y) => { if (y.id === id) URL.revokeObjectURL(y.url); return y.id !== id; }));
+  const namaAman = (s: string) => s.replace(/[\\/:*?"<>|]+/g, ' ').trim();
+  const simpanJpg = async () => {
+    setPesan('');
+    await kirimFile(list.map((f) => new File([f.blob], `${namaAman(f.nama)} - jelas.jpg`, { type: 'image/jpeg' })));
+    setPesan(`${list.length} foto siap.`);
+  };
+  const jadiPdf = async () => {
+    setPesan(''); setSibuk('Membuat PDF…');
+    try {
+      const hal = await Promise.all(list.map(async (f) => ({ jpeg: new Uint8Array(await f.blob.arrayBuffer()), w: f.w, h: f.h })));
+      const judul = dasar(`${namaAman(list[0].nama)} - jelas`);
+      const [siap] = await kirimPdf([filePdf(buatPdfFoto(hal, judul), judul)], setSibuk);
+      setPesan(`PDF siap: ${siap.name} (${mb(siap.size)}, ${list.length} halaman).`);
+    } catch (e) { setSibuk(''); setPesan(pesanError(e)); }
+  };
+  return (
+    <Kotak>
+      <div className="flex gap-2">
+        <div className="flex-1"><PilihFile label="+ Galeri" accept="image/*" multiple onPilih={tambah} sibuk={!!sibuk} aria="Pilih foto dari galeri untuk diperjelas" /></div>
+        <label className={`inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-neutral-300 text-[14px] font-semibold dark:border-neutral-700 ${sibuk ? 'pointer-events-none opacity-50' : ''}`}>
+          + Kamera
+          <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label="Ambil foto dengan kamera untuk diperjelas"
+            onChange={(e) => { const fs = [...(e.target.files || [])]; e.target.value = ''; if (fs.length) tambah(fs); }} />
+        </label>
+      </div>
+      {list.length > 0 ? (<>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {list.map((f, i) => (
+            <div key={f.id} className="relative overflow-hidden rounded-xl border border-neutral-200 dark:border-neutral-800">
+              <button onClick={() => setPilih(f)} disabled={!!sibuk} aria-label={`Atur filter foto ${i + 1}`} className="block w-full">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={f.url} alt="" className="aspect-[4/3] w-full bg-neutral-100 object-contain dark:bg-neutral-900" />
+                <span className="block min-h-10 px-2 py-2.5 text-[13px] font-semibold">Atur filter</span>
+              </button>
+              <button onClick={() => hapus(f.id)} disabled={!!sibuk} aria-label={`Hapus foto ${i + 1}`} className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white"><Ico n="x" className="h-4 w-4" sw={2.4} /></button>
+            </div>
+          ))}
+        </div>
+        <Tombol onClick={simpanJpg} disabled={!!sibuk}>Simpan {list.length} foto (JPG)</Tombol>
+        <Tombol onClick={jadiPdf} disabled={!!sibuk} utama={false}>Jadikan 1 PDF</Tombol>
+      </>) : <p className="mt-2 text-[12px] leading-snug text-neutral-500">Foto langsung diperjelas dengan filter Ajaib. Ketuk fotonya untuk ganti filter atau kekuatannya.</p>}
+      <Status sibuk={sibuk} pesan={pesan} />
+      {pilih && <FilterFoto asli={pilih.asli} awal={pilih.filter} jumlah={list.length} onClose={() => setPilih(null)} onPakai={(p, ke) => ganti(pilih, p, ke)} />}
+    </Kotak>
   );
 }
 
@@ -585,7 +672,7 @@ export default function AlatPdf() {
       <button onClick={() => setAlat(null)} className="flex min-h-11 items-center gap-1 rounded-xl pr-3 text-[14px] font-semibold"><Ico n="left" className="h-5 w-5" sw={2} />Semua alat PDF</button>
       <h2 className="mt-1 text-[20px] font-bold tracking-tight">{a.ikon} {a.judul}</h2>
       <div className="mt-3 space-y-2"><PilihCaraSimpan /><PilihKualitas /></div>
-      {a.k === 'jpg2pdf' ? <JpgKePdf /> : a.k === 'gabung' ? <GabungPdf /> : a.k === 'pdf2jpg' ? <PdfKeJpg /> : a.k === 'pisah' ? <PisahPdf />
+      {a.k === 'perjelas' ? <PerjelasFoto /> : a.k === 'jpg2pdf' ? <JpgKePdf /> : a.k === 'gabung' ? <GabungPdf /> : a.k === 'pdf2jpg' ? <PdfKeJpg /> : a.k === 'pisah' ? <PisahPdf />
         : a.k === 'putar' ? <PutarPdf /> : a.k === 'kompres' ? <KompresPdf /> : a.k === 'kecilJpg' ? <KecilkanJpg /> : <BukaPassword />}
     </div>
   );
