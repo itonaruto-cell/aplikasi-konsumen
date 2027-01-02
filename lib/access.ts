@@ -13,8 +13,8 @@ import { bolehKudus } from './kudus-akses';
 // - AKSES_TAMBAHAN (Environment Variable di Vercel): email=peran, pisahkan dengan koma. Kalau email itu juga ada di tab
 //   AKSES, peran di tab AKSES yang dipakai. Tidak bisa memberi peran owner.
 //   Tambahkan +rekap (mis. a@gmail.com=konsumen+rekap) untuk membuka rekap LTV & konsumen Kudus (tanpa No HP, noted, agent)
-//   dan angka performa Kendal (tanpa nama konsumen). Tambahkan +revisi untuk boleh mengubah data di Cari konsumen
-//   (kecuali nomor HP). Contoh: a@gmail.com=konsumen+rekap+revisi
+//   dan angka performa Kendal (tanpa nama konsumen). Tambahkan +revisi untuk boleh mengubah data di Cari konsumen,
+//   dan +hp untuk boleh melihat nomor HP di sana. Contoh: a@gmail.com=konsumen+rekap+revisi+hp
 //   Email yang tidak ada di daftar tidak bisa masuk. ROLE kosong/lainnya dianggap "tim".
 
 export type Role = 'owner' | 'spv' | 'konsumen' | 'tim';
@@ -97,26 +97,21 @@ function aksesTambahan(): Map<string, Role> {
   return map;
 }
 
-// Izin rekap Kudus & arsip Kendal: 'penuh' = pemilik, 'baca' = akun bertanda +rekap di AKSES_TAMBAHAN, '' = tidak ada
-export function izinRekap(email: string): 'penuh' | 'baca' | '' {
-  const e = email.trim().toLowerCase();
-  if (bolehKudus(e)) return 'penuh';
-  return (process.env.AKSES_TAMBAHAN || '').toLowerCase().split(',').some((x) => {
-    const [em, role] = x.split('=').map((t) => t.trim());
-    return em === e && (role || '').split('+').slice(1).includes('rekap');
-  }) ? 'baca' : '';
-}
-
-// Boleh mengubah data di Cari konsumen: owner, dan akun bertanda +revisi di AKSES_TAMBAHAN (kecuali kolom nomor HP)
-export function izinRevisi(email: string, role: Role | null): boolean {
-  if (role === 'owner') return true;
-  if (!canSeeKonsumen(role)) return false;
+// Tanda tambahan di AKSES_TAMBAHAN, mis. a@gmail.com=konsumen+rekap+revisi+hp
+function punyaTanda(email: string, tanda: 'rekap' | 'revisi' | 'hp'): boolean {
   const e = email.trim().toLowerCase();
   return (process.env.AKSES_TAMBAHAN || '').toLowerCase().split(',').some((x) => {
     const [em, peran] = x.split('=').map((t) => t.trim());
-    return em === e && (peran || '').split('+').slice(1).includes('revisi');
+    return em === e && (peran || '').split('+').slice(1).includes(tanda);
   });
 }
+
+// Izin rekap Kudus & arsip Kendal: 'penuh' = pemilik, 'baca' = akun bertanda +rekap, '' = tidak ada
+export const izinRekap = (email: string): 'penuh' | 'baca' | '' => (bolehKudus(email) ? 'penuh' : punyaTanda(email, 'rekap') ? 'baca' : '');
+// Boleh mengubah data di Cari konsumen: owner, dan akun bertanda +revisi
+export const izinRevisi = (email: string, role: Role | null): boolean => role === 'owner' || (canSeeKonsumen(role) && punyaTanda(email, 'revisi'));
+// Boleh melihat nomor HP di Cari konsumen (dan mengisinya kalau juga punya izin revisi): owner, dan akun bertanda +hp
+export const izinHp = (email: string, role: Role | null): boolean => role === 'owner' || (canSeeKonsumen(role) && punyaTanda(email, 'hp'));
 
 export async function getRole(email: string): Promise<Role | null> {
   const e = email.trim().toLowerCase();
