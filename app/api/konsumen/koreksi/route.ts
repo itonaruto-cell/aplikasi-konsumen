@@ -1,14 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { verifySession, SESSION_COOKIE } from '../../../../lib/session';
-import { getRole } from '../../../../lib/access';
+import { getRole, izinRevisi } from '../../../../lib/access';
 import {
-  MAKS_NILAI, bacaDatabase, bacaKoreksi, kunciKonsumen, pengambil, simpanKoreksi, type Koreksi,
+  KOLOM_HP, MAKS_NILAI, bacaDatabase, bacaKoreksi, kunciKonsumen, pengambil, simpanKoreksi, type Koreksi,
 } from '../../../../lib/koreksi-konsumen';
 import { lupakanKonsumen } from '../../../../lib/konsumen-db';
 
 export const dynamic = 'force-dynamic';
 
-// Simpan koreksi data satu konsumen. Khusus owner.
+// Simpan koreksi data satu konsumen. Khusus owner dan akun bertanda +revisi (selain owner: tanpa kolom nomor HP).
 // Body: { id: kunci konsumen (__ID dari /api/search), ubah: { "NAMA KOLOM": "nilai baru", ... } }
 // Nilai yang sama dengan data asli = koreksinya dibatalkan (kembali ke data asli).
 const MAKS_KOLOM = 30;
@@ -17,12 +17,15 @@ const rapikan = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim().slic
 export async function POST(req: NextRequest) {
   const s = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
   if (!s) return NextResponse.json({ error: 'Silakan login dulu.' }, { status: 401 });
-  if ((await getRole(s.email)) !== 'owner') return NextResponse.json({ error: 'Hanya owner yang bisa mengubah data konsumen.' }, { status: 403 });
+  const role = await getRole(s.email);
+  if (!izinRevisi(s.email, role)) return NextResponse.json({ error: 'Akun ini tidak bisa mengubah data konsumen.' }, { status: 403 });
+  const owner = role === 'owner';
 
   const b = await req.json().catch(() => null);
   const id = typeof b?.id === 'string' ? b.id : '';
   const ubah = b?.ubah && typeof b.ubah === 'object' && !Array.isArray(b.ubah) ? (b.ubah as Record<string, unknown>) : null;
   if (!id || !ubah || !Object.keys(ubah).length) return NextResponse.json({ error: 'Tidak ada data yang diubah.' }, { status: 400 });
+  if (!owner && Object.keys(ubah).some((k) => KOLOM_HP.test(k.trim()))) return NextResponse.json({ error: 'Nomor HP hanya bisa diubah owner.' }, { status: 403 });
   if (Object.keys(ubah).length > MAKS_KOLOM) return NextResponse.json({ error: `Maksimal ${MAKS_KOLOM} kolom sekali simpan.` }, { status: 400 });
 
   try {
@@ -57,7 +60,7 @@ export async function POST(req: NextRequest) {
 
     // Semua koreksi yang berlaku untuk konsumen ini sesudah disimpan (kolom → nilai asli)
     const koreksi: Record<string, string> = {};
-    lama?.forEach((x, k) => { koreksi[k] = x.asli; });
+    lama?.forEach((x, k) => { if (owner || !KOLOM_HP.test(k.trim())) koreksi[k] = x.asli; });
     for (const k of Object.keys(nilai)) { if (k in asli) koreksi[k] = asli[k]; else delete koreksi[k]; }
     return NextResponse.json({ ok: true, nilai, koreksi, disimpan: simpan.length });
   } catch (err) {

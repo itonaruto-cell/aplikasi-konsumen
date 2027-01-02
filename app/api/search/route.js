@@ -1,5 +1,5 @@
 import { verifySession, SESSION_COOKIE } from '../../../lib/session';
-import { getRole, canSeeKonsumen } from '../../../lib/access';
+import { getRole, canSeeKonsumen, izinRevisi } from '../../../lib/access';
 import { bacaDatabase, terapkan } from '../../../lib/koreksi-konsumen';
 import { koreksiAman } from '../../../lib/konsumen-db';
 import { bacaTabel, barisCair, isiCair, kunciSheet1, pembuatKunci, petaCair, TAB_CAIR } from '../../../lib/tarikan-data';
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 const PHONE_COLUMN = /^(NO\.?\s*)?(HP|WA|TELP|TELEPON|TLP|PHONE|HANDPHONE|WHATSAPP)(\s*\d+)?$/i;
 
 // Data konsumen dari tab Sheet1, sudah ditimpa koreksi owner (tab KOREKSI_KONSUMEN).
-// Khusus owner, tiap baris juga membawa:
+// Khusus owner & akun yang boleh merevisi, tiap baris juga membawa:
 //   __ID      = kunci konsumen untuk menyimpan koreksi
 //   __KOREKSI = JSON { kolom: nilai asli } untuk kolom yang sudah dikoreksi
 export async function GET(request) {
@@ -37,6 +37,7 @@ export async function GET(request) {
     ]);
     if (!head.length && !cair) return Response.json([]);
     const owner = role === 'owner';
+    const revisi = izinRevisi(session.email, role);
 
     // 2. Tentukan kolom yang boleh dikirim
     const allowed = head.map((h, i) => ({ h, i })).filter(({ h }) => h && (owner || !PHONE_COLUMN.test(h)));
@@ -59,9 +60,10 @@ export async function GET(request) {
             if (!String(obj[k] ?? '').trim()) obj[k] = v;
           }
         }
-        if (owner) {
+        if (revisi) {
           obj.__ID = kunci;
-          if (dikoreksi.size) obj.__KOREKSI = JSON.stringify(Object.fromEntries([...dikoreksi].map(([k, x]) => [k, x.asli])));
+          const tampil = [...dikoreksi].filter(([k]) => owner || !PHONE_COLUMN.test(k.trim()));
+          if (tampil.length) obj.__KOREKSI = JSON.stringify(Object.fromEntries(tampil.map(([k, x]) => [k, x.asli])));
         }
         return obj;
       })
