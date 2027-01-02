@@ -13,6 +13,8 @@ const TAB = 'KOREKSI_KONSUMEN';
 const HEAD = ['ID', 'KUNCI', 'KOLOM', 'NILAI', 'NILAI_ASLI', 'STATUS', 'EMAIL', 'DIUBAH'];
 const CACHE_MS = 30_000;
 export const MAKS_NILAI = 300;
+// Kolom nomor telepon: hanya untuk owner (dibaca maupun diubah)
+export const KOLOM_HP = /^(NO\.?\s*)?(HP|WA|TELP|TELEPON|TLP|PHONE|HANDPHONE|WHATSAPP)(\s*\d+)?$/i;
 
 export type Koreksi = { kunci: string; kolom: string; nilai: string; asli: string; aktif: boolean; email: string; diubah: string };
 // kunci konsumen → kolom → koreksi yang berlaku

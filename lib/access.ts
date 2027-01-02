@@ -13,7 +13,8 @@ import { bolehKudus } from './kudus-akses';
 // - AKSES_TAMBAHAN (Environment Variable di Vercel): email=peran, pisahkan dengan koma. Kalau email itu juga ada di tab
 //   AKSES, peran di tab AKSES yang dipakai. Tidak bisa memberi peran owner.
 //   Tambahkan +rekap (mis. a@gmail.com=konsumen+rekap) untuk membuka rekap LTV & konsumen Kudus (tanpa No HP, noted, agent)
-//   dan angka performa Kendal (tanpa nama konsumen).
+//   dan angka performa Kendal (tanpa nama konsumen). Tambahkan +revisi untuk boleh mengubah data di Cari konsumen
+//   (kecuali nomor HP). Contoh: a@gmail.com=konsumen+rekap+revisi
 //   Email yang tidak ada di daftar tidak bisa masuk. ROLE kosong/lainnya dianggap "tim".
 
 export type Role = 'owner' | 'spv' | 'konsumen' | 'tim';
@@ -104,6 +105,17 @@ export function izinRekap(email: string): 'penuh' | 'baca' | '' {
     const [em, role] = x.split('=').map((t) => t.trim());
     return em === e && (role || '').split('+').slice(1).includes('rekap');
   }) ? 'baca' : '';
+}
+
+// Boleh mengubah data di Cari konsumen: owner, dan akun bertanda +revisi di AKSES_TAMBAHAN (kecuali kolom nomor HP)
+export function izinRevisi(email: string, role: Role | null): boolean {
+  if (role === 'owner') return true;
+  if (!canSeeKonsumen(role)) return false;
+  const e = email.trim().toLowerCase();
+  return (process.env.AKSES_TAMBAHAN || '').toLowerCase().split(',').some((x) => {
+    const [em, peran] = x.split('=').map((t) => t.trim());
+    return em === e && (peran || '').split('+').slice(1).includes('revisi');
+  });
 }
 
 export async function getRole(email: string): Promise<Role | null> {

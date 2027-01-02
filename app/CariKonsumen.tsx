@@ -57,7 +57,7 @@ const rupiah = (v: string) => {
 const initials = (n: string) =>
   n.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
 const rowId = (r: Row) => pick(r, 'ORDER_NO', 'ORDER NO', 'NO KONTRAK') || pick(r, 'NAMA KONSUMEN') + pick(r, 'NOPOL');
-// Kolom data saja (tanpa __ID / __KOREKSI yang hanya dikirim ke owner)
+// Kolom data saja (tanpa __ID / __KOREKSI yang hanya dikirim ke akun yang boleh merevisi)
 const isiBaris = (r: Row) => Object.entries(r).filter(([k]) => !k.startsWith('__'));
 // Kolom yang sudah dikoreksi owner → nilai aslinya
 // Info cair (dari tab tarikan sales): tanggal cair & CMO
@@ -563,7 +563,7 @@ export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKe
                 </div>
               )}
 
-              {isOwner && r.__ID && (
+              {r.__ID && (
                 <button onClick={() => setUbah(r)}
                   className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-neutral-300 text-[15px] font-semibold active:scale-[0.99] dark:border-neutral-700">
                   <Ico n="edit" className="h-5 w-5" />
@@ -637,7 +637,7 @@ export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKe
   );
 }
 
-/* ---------- Ubah / lengkapi data satu konsumen (khusus owner) ---------- */
+/* ---------- Ubah / lengkapi data satu konsumen (owner & akun yang boleh merevisi) ---------- */
 // Database aslinya tidak diubah: koreksi disimpan terpisah dan bisa dikembalikan ke data asli.
 function UbahData({ r, onClose, onSaved }: {
   r: Row; onClose: () => void; onSaved: (nilai: Record<string, string>, koreksi: Record<string, string>, n: number) => void;
