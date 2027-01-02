@@ -6,13 +6,13 @@ import { URL_TATA_CARA, dd, fmtTgl, jtCair, pesanKontrak } from '../../lib/jatuh
 import { angka, kunciFlag, kunciSumber, type CairItem, type DataCair } from '../../lib/cair-types';
 import type { Orang } from '../../lib/performa-types';
 import { feeBookingMandiri } from '../../lib/fee-bm';
-import { bulanArsip, dgnBulan } from '../../lib/arsip-aktif';
+import { bulanArsip, dgnBulan, kunciArsip } from '../../lib/arsip-aktif';
 
 // Konsumen yang sudah cair bulan ini (tab tarikan sales), per brand, bisa difilter per channel/sumber order & CMO.
 
 let simpan: { at: number; p: Promise<DataCair>; bulan: string } | null = null;
 export function ambilCair(paksa = false): Promise<DataCair> {
-  if (!paksa && simpan && simpan.bulan === bulanArsip() && Date.now() - simpan.at < 60_000) return simpan.p;
+  if (!paksa && simpan && simpan.bulan === kunciArsip() && Date.now() - simpan.at < 60_000) return simpan.p;
   const p = fetch(dgnBulan('/api/cair'), { cache: 'no-store' })
     .then(async (res) => {
       const j = await res.json().catch(() => ({}));
@@ -20,7 +20,7 @@ export function ambilCair(paksa = false): Promise<DataCair> {
       return { list: [], ...j } as DataCair;
     })
     .catch(() => ({ ada: false, list: [], error: 'Koneksi bermasalah. Coba lagi.' }));
-  simpan = { at: Date.now(), p, bulan: bulanArsip() };
+  simpan = { at: Date.now(), p, bulan: kunciArsip() };
   p.then((d) => { if (d.error) simpan = null; });
   return p;
 }

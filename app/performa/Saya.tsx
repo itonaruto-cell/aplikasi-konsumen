@@ -8,12 +8,15 @@ import { ThemeToggle } from '../theme';
 import { OrangDetail, angka, nama, rp, type Push } from './ui';
 import { Avatar, Card, Ico } from './parts';
 import { NotifSetting } from './Notif';
+import { BULAN_KENDAL } from '../../lib/arsip-aktif';
+
+const namaBulanPanjang = (b: string) => new Date(`${b}-01T00:00:00Z`).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 type Me = { email: string; name?: string; role: 'owner' | 'spv' | 'konsumen' | 'tim' };
 
-export default function Saya({ c, me, akun, push, onCari, onAktivitas, onWrapped, onBahan, onInsentif, onInject, onJuara, onPengumuman, onLaporan, onProspek, onSinkron, onSK, onKesehatan, onBanding, onPdf, onReport, onProyeksi, onMutasi, onSurat, onAlatPdf, onReportSore, onArsip, onBcp, onTargetMa, onKudus }: {
+export default function Saya({ c, me, akun, push, onCari, onAktivitas, onWrapped, onBahan, onInsentif, onInject, onJuara, onPengumuman, onLaporan, onProspek, onSinkron, onSK, onKesehatan, onBanding, onPdf, onReport, onProyeksi, onMutasi, onSurat, onAlatPdf, onReportSore, onArsip, onBcp, onTargetMa, onKudus, onKendal }: {
   c: Ctx; me: Orang | null; akun: Me; push: Push; onCari?: () => void; onAktivitas?: () => void; onWrapped?: () => void;
-  onBahan?: () => void; onInsentif?: () => void; onInject?: () => void; onJuara?: () => void; onPengumuman?: () => void; onLaporan?: () => void; onProspek?: () => void; onSinkron?: () => void; onSK?: () => void; onKesehatan?: () => void; onBanding?: () => void; onPdf?: () => void; onReport?: () => void; onProyeksi?: () => void; onMutasi?: () => void; onSurat?: () => void; onAlatPdf?: () => void; onReportSore?: () => void; onArsip?: () => void; onBcp?: () => void; onTargetMa?: () => void; onKudus?: () => void;
+  onBahan?: () => void; onInsentif?: () => void; onInject?: () => void; onJuara?: () => void; onPengumuman?: () => void; onLaporan?: () => void; onProspek?: () => void; onSinkron?: () => void; onSK?: () => void; onKesehatan?: () => void; onBanding?: () => void; onPdf?: () => void; onReport?: () => void; onProyeksi?: () => void; onMutasi?: () => void; onSurat?: () => void; onAlatPdf?: () => void; onReportSore?: () => void; onArsip?: () => void; onBcp?: () => void; onTargetMa?: () => void; onKudus?: () => void; onKendal?: (bulan: string) => void;
 }) {
   const amount = ranking(c, 'amount');
   const rank = me ? amount.find((r) => r.o === me)?.rank || 0 : 0;
@@ -52,6 +55,10 @@ export default function Saya({ c, me, akun, push, onCari, onAktivitas, onWrapped
     ['Kudus (pribadi)', [
       { judul: 'Rekap sales Kudus 2023–2026', sub: 'LTV & status top up konsumen Mobilku, agent retail, No HP & noted', ico: ico('chart'), on: onKudus },
     ], { id: 'kudus', ikon: 'pin', warna: WARNA.emas }],
+    ['Marketing Kendal (arsip)', BULAN_KENDAL.map((b) => ({
+      judul: `Kendal ${namaBulanPanjang(b)}`, sub: 'Sales, aktivitas, konsumen cair & order in tim Kendal', ico: ico('list'),
+      on: onKendal && (() => onKendal(b)),
+    })), { id: 'kendal', ikon: 'list', warna: WARNA.biru }],
     ['Kelola (owner)', [
       { judul: 'Kesehatan data', sub: masalah || waspada ? 'Ada data pantauan yang perlu dicek' : 'Kiriman, tarikan sales & isi sheet pantauan', ico: ico('check'), on: onKesehatan,
         badge: masalah ? `${masalah} masalah` : waspada ? `${waspada} cek` : 'Aman',

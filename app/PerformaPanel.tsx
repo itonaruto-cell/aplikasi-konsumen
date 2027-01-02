@@ -25,7 +25,7 @@ import type { Jenis as JenisLaporan } from './performa/Laporan';
 const Laporan = lazy(() => import('./performa/Laporan'));
 import { posisiKosong } from '../lib/kesehatan-data';
 import { NAMA_OWNER, PIC_TAMBAHAN, TIM_TETAP, gabungTim } from '../lib/posisi-isi';
-import { aturBulanArsip } from '../lib/arsip-aktif';
+import { aturBulanArsip, BULAN_KENDAL } from '../lib/arsip-aktif';
 import { namaBulan } from '../lib/performa-calc';
 const ProspekPage = lazy(() => import('./performa/Prospek'));
 const Sinkron = lazy(() => import('./performa/Sinkron'));
@@ -89,7 +89,7 @@ const PERFORMA_KOSONG: Performa = {
 export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun; cari?: Slot; aktivitas?: Slot }) {
   const [dataLive, setData] = useState<Performa | null>(null);
   // Arsip bulan lalu yang sedang dilihat (hanya dibaca); null = bulan berjalan
-  const [arsip, setArsip] = useState<{ bulan: string; data: Performa; pilihan: string[] } | null>(null);
+  const [arsip, setArsip] = useState<{ bulan: string; data: Performa; pilihan: string[]; kendal?: boolean } | null>(null);
   const [kosong, setKosong] = useState(false);
   // Pantauan cabang belum tersambung: halaman lain (Saya, Cari, surat, PDF, …) tetap bisa dipakai dengan data kosong
   const data = arsip?.data || dataLive || (kosong ? PERFORMA_KOSONG : null);
@@ -237,7 +237,7 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
   /* ---------- Hitungan ---------- */
   const bukaArsip = useCallback(async (bulan?: string) => {
     try {
-      const pilihan: string[] = arsip?.pilihan || ((await (await fetch('/api/performa/arsip', { cache: 'no-store' })).json())?.bulan || []);
+      const pilihan: string[] = (!arsip?.kendal && arsip?.pilihan) || ((await (await fetch('/api/performa/arsip', { cache: 'no-store' })).json())?.bulan || []);
       const bulanIni = String(dataLive?.updated || '').slice(0, 7);
       const ada = pilihan.filter((b) => b !== bulanIni);
       const b = bulan || ada[0];
@@ -259,7 +259,19 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
       setArsip({ bulan: b, data: j as Performa, pilihan: ada });
       go('pantau');
     } catch { setToast('Arsip tidak bisa dibuka. Periksa internet.'); }
-  }, [arsip, dataLive]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [arsip, dataLive, page]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Arsip Marketing Kendal (Saya › Marketing Kendal): bulan yang sudah lewat, hanya dilihat
+  const bukaKendal = async (b: string) => {
+    try {
+      const r = await fetch(`/api/performa?bulan=${b}&cabang=kendal`, { cache: 'no-store' });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j?.arsip) { setToast(j?.error || 'Arsip Kendal tidak bisa dibuka.'); return; }
+      aturBulanArsip(b, 'kendal');
+      setStack([]);
+      setArsip({ bulan: b, data: j as Performa, pilihan: BULAN_KENDAL, kendal: true });
+      go('pantau');
+    } catch { setToast('Arsip Kendal tidak bisa dibuka. Periksa internet.'); }
+  };
   const tutupArsip = useCallback(() => { aturBulanArsip(''); setStack([]); setArsip(null); }, []);
 
   const c = useMemo(() => {
@@ -440,7 +452,7 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
             {k === 'prospek' && <ProspekPage akun={akun} tim={staf.map((x) => x.nama)} reloadKey={reloadKey} cabang={String(data?.cabang || CABANG_JUDUL)} />}
             {k === 'juara' && <Juara c={c} me={me} push={push} storyList={storyList} seen={(s) => seen.includes(storyKey(s))} openStory={setStory} />}
             {k === 'rute' && <Rute key={`${rute.mode}-${rute.brand}-${rute.n}`} data={data} push={push} mode0={rute.mode} brand0={rute.n ? rute.brand : (me && brandOf(me)) || 'semua'} />}
-            {k === 'saya' && <Saya c={c} me={me} akun={akun} push={push} onCari={cari ? () => go('cari') : undefined} onAktivitas={aktivitas ? () => go('aktivitas') : undefined} onWrapped={() => setWrap(true)} onBahan={() => go('bahan')} onInsentif={() => go('insentif')} onInject={() => go('inject')} onJuara={() => go('juara')} onLaporan={() => { setLapAwal('achievement'); go('laporan'); }} onReportSore={() => { setLapAwal('sore'); go('laporan'); }} onArsip={() => bukaArsip()} onProspek={() => go('prospek')} onSK={() => go('sk')} onBanding={() => go('banding')} onPdf={() => go('pdf')} onReport={() => go('report')} onBcp={() => go('bcp')} onTargetMa={() => go('targetma')} onKudus={bolehKudus(akun.email) ? () => go('kudus') : undefined} onProyeksi={() => go('proyeksi')} onMutasi={() => go('mutasi')} onSurat={() => go('surat')} onAlatPdf={() => go('alatpdf')} onKesehatan={akun.role === 'owner' ? () => go('kesehatan') : undefined} onSinkron={akun.role === 'owner' ? () => go('sinkron') : undefined} onPengumuman={akun.role === 'owner' ? () => setFormP(true) : undefined} />}
+            {k === 'saya' && <Saya c={c} me={me} akun={akun} onKendal={bolehKudus(akun.email) ? bukaKendal : undefined} push={push} onCari={cari ? () => go('cari') : undefined} onAktivitas={aktivitas ? () => go('aktivitas') : undefined} onWrapped={() => setWrap(true)} onBahan={() => go('bahan')} onInsentif={() => go('insentif')} onInject={() => go('inject')} onJuara={() => go('juara')} onLaporan={() => { setLapAwal('achievement'); go('laporan'); }} onReportSore={() => { setLapAwal('sore'); go('laporan'); }} onArsip={() => bukaArsip()} onProspek={() => go('prospek')} onSK={() => go('sk')} onBanding={() => go('banding')} onPdf={() => go('pdf')} onReport={() => go('report')} onBcp={() => go('bcp')} onTargetMa={() => go('targetma')} onKudus={bolehKudus(akun.email) ? () => go('kudus') : undefined} onProyeksi={() => go('proyeksi')} onMutasi={() => go('mutasi')} onSurat={() => go('surat')} onAlatPdf={() => go('alatpdf')} onKesehatan={akun.role === 'owner' ? () => go('kesehatan') : undefined} onSinkron={akun.role === 'owner' ? () => go('sinkron') : undefined} onPengumuman={akun.role === 'owner' ? () => setFormP(true) : undefined} />}
           </>
         )
   );
@@ -506,14 +518,14 @@ export default function PerformaPanel({ me: akun, cari, aktivitas }: { me: Akun;
         {arsip && (
           <div className="sticky top-[calc(env(safe-area-inset-top)+57px)] z-20 flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-[13px] text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
             <span className="min-w-0 flex-1">
-              <b>Arsip {namaBulan(arsip.bulan)} {arsip.bulan.slice(0, 4)}</b> · hanya dilihat{arsip.data.updated ? ` · data per ${Number(arsip.data.updated.slice(8, 10))} ${namaBulan(arsip.data.updated.slice(0, 7))}` : ''}
+              <b>Arsip {arsip.kendal ? 'Kendal' : `${namaBulan(arsip.bulan)} ${arsip.bulan.slice(0, 4)}`}</b>{arsip.kendal ? '' : ' · hanya dilihat'}{!arsip.kendal && arsip.data.updated ? ` · data per ${Number(arsip.data.updated.slice(8, 10))} ${namaBulan(arsip.data.updated.slice(0, 7))}` : ''}
             </span>
             {arsip.pilihan.length > 1 && (
-              <select value={arsip.bulan} onChange={(e) => bukaArsip(e.target.value)} aria-label="Pilih bulan arsip" className="min-h-9 rounded-lg border border-amber-300 bg-white px-1 text-[13px] dark:border-amber-800 dark:bg-neutral-900">
+              <select value={arsip.bulan} onChange={(e) => (arsip.kendal ? bukaKendal : bukaArsip)(e.target.value)} aria-label="Pilih bulan arsip" className="min-h-9 rounded-lg border border-amber-300 bg-white px-1 text-[13px] dark:border-amber-800 dark:bg-neutral-900">
                 {arsip.pilihan.map((b) => <option key={b} value={b}>{namaBulan(b)} {b.slice(0, 4)}</option>)}
               </select>
             )}
-            <button onClick={tutupArsip} className="min-h-9 shrink-0 rounded-lg bg-amber-900 px-3 font-semibold text-white dark:bg-amber-200 dark:text-amber-950">Bulan ini</button>
+            <button onClick={tutupArsip} className="min-h-9 shrink-0 rounded-lg bg-amber-900 px-3 font-semibold text-white dark:bg-amber-200 dark:text-amber-950">{arsip.kendal ? 'Tutup' : 'Bulan ini'}</button>
           </div>
         )}
 

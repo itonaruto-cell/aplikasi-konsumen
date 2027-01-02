@@ -21,8 +21,8 @@ async function pastikanTab() {
   siap = true;
 }
 
-async function kunciBaris(): Promise<string[]> {
-  const res = await sheetsApi().spreadsheets.values.get({ spreadsheetId: process.env.GOOGLE_SHEET_ID, range: `${TAB_ARSIP}!A:B` });
+async function kunciBaris(spreadsheetId = process.env.GOOGLE_SHEET_ID): Promise<string[]> {
+  const res = await sheetsApi().spreadsheets.values.get({ spreadsheetId, range: `${TAB_ARSIP}!A:B` });
   return (res.data.values || []).map((r) => `${String(r[0] || '')}|${String(r[1] || '')}`);
 }
 
@@ -44,20 +44,22 @@ export async function simpanArsip(bulan: string, jenis: JenisArsip, isi: unknown
 }
 
 const cache = new Map<string, { at: number; v: unknown }>();
-export async function bacaArsip<T>(bulan: string, jenis: JenisArsip): Promise<T | null> {
-  const k = `${bulan}|${jenis}`;
-  const c = cache.get(k);
+// file = ID file MASTER lain (arsip cabang lama). File itu hanya dibaca, tidak pernah ditulis.
+export async function bacaArsip<T>(bulan: string, jenis: JenisArsip, file = ''): Promise<T | null> {
+  const k = `${bulan}|${jenis}`, kc = file ? `${file}|${k}` : k;
+  const c = cache.get(kc);
   if (c && Date.now() - c.at < 10 * 60_000) return c.v as T | null;
-  await pastikanTab();
-  const kunci = await kunciBaris();
+  if (!file) await pastikanTab();
+  const spreadsheetId = file || process.env.GOOGLE_SHEET_ID;
+  const kunci = await kunciBaris(spreadsheetId);
   const r = kunci.indexOf(k) + 1;
   let v: T | null = null;
   if (r > 0) {
-    const res = await sheetsApi().spreadsheets.values.get({ spreadsheetId: process.env.GOOGLE_SHEET_ID, range: `${TAB_ARSIP}!D${r}:${KOLOM(MAKS_KOLOM + 3)}${r}` });
+    const res = await sheetsApi().spreadsheets.values.get({ spreadsheetId, range: `${TAB_ARSIP}!D${r}:${KOLOM(MAKS_KOLOM + 3)}${r}` });
     const json = (res.data.values?.[0] || []).map((x) => String(x || '')).join('');
     try { v = json ? JSON.parse(json) as T : null; } catch { v = null; }
   }
-  cache.set(k, { at: Date.now(), v });
+  cache.set(kc, { at: Date.now(), v });
   return v;
 }
 
