@@ -9,6 +9,8 @@ import { sheetsApi } from './sheets-api';
 //     konsumen = performa tim + database konsumen (tanpa nomor HP)
 //     spv      = performa tim + database konsumen (tanpa nomor HP) + lihat & ubah plan dan bahan semua orang
 //     tim      = hanya performa tim
+// - AKSES_TAMBAHAN (Environment Variable di Vercel): email=peran, pisahkan dengan koma. Kalau email itu juga ada di tab
+//   AKSES, peran di tab AKSES yang dipakai. Tidak bisa memberi peran owner.
 //   Email yang tidak ada di daftar tidak bisa masuk. ROLE kosong/lainnya dianggap "tim".
 
 export type Role = 'owner' | 'spv' | 'konsumen' | 'tim';
@@ -82,15 +84,24 @@ function ownerEmails(): string[] {
     .filter(Boolean);
 }
 
+function aksesTambahan(): Map<string, Role> {
+  const map = new Map<string, Role>();
+  for (const x of (process.env.AKSES_TAMBAHAN || '').split(',')) {
+    const [email, role] = x.split('=').map((t) => t.trim().toLowerCase());
+    if (email?.includes('@')) map.set(email, role === 'spv' || role === 'konsumen' ? role : 'tim');
+  }
+  return map;
+}
+
 export async function getRole(email: string): Promise<Role | null> {
   const e = email.trim().toLowerCase();
   if (ownerEmails().includes(e)) return 'owner';
-  return (await accessMap()).get(e) ?? null;
+  return (await accessMap()).get(e) ?? aksesTambahan().get(e) ?? null;
 }
 
 // Semua email yang terdaftar (owner dari Vercel + isi tab AKSES).
 export async function getAccessList(): Promise<{ email: string; role: Role }[]> {
-  const map = new Map<string, Role>(await accessMap());
+  const map = new Map<string, Role>([...aksesTambahan(), ...(await accessMap())]);
   ownerEmails().forEach((e) => map.set(e, 'owner'));
   return Array.from(map, ([email, role]) => ({ email, role }));
 }

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { SearchBox, Chev, type Push } from './ui';
-import { bulanArsip, dgnBulan } from '../../lib/arsip-aktif';
+import { dgnBulan, kunciArsip } from '../../lib/arsip-aktif';
 
 // Bahan OI: isi tab data OI (order in) dari pantauan cabang, dikirim Apps Script bersama data performa.
 // Kolomnya mengikuti tab di pantauan; di sini cukup ditebak kolom nama, status, tanggal, dan CMO untuk daftar.
@@ -10,7 +10,7 @@ export type DataOi = { ada: boolean; sumber?: string; dikirim?: string; semua?: 
 
 let simpan: { at: number; p: Promise<DataOi>; bulan: string } | null = null;
 export function ambilOi(paksa = false): Promise<DataOi> {
-  if (!paksa && simpan && simpan.bulan === bulanArsip() && Date.now() - simpan.at < 60_000) return simpan.p;
+  if (!paksa && simpan && simpan.bulan === kunciArsip() && Date.now() - simpan.at < 60_000) return simpan.p;
   const p = fetch(dgnBulan('/api/oi'), { cache: 'no-store' })
     .then(async (res) => {
       const j = await res.json().catch(() => ({}));
@@ -18,7 +18,7 @@ export function ambilOi(paksa = false): Promise<DataOi> {
       return { h: [], r: [], cmo: -1, ...j } as DataOi;
     })
     .catch(() => ({ ada: false, h: [], r: [], cmo: -1, error: 'Koneksi bermasalah. Coba lagi.' }));
-  simpan = { at: Date.now(), p, bulan: bulanArsip() };
+  simpan = { at: Date.now(), p, bulan: kunciArsip() };
   p.then((d) => { if (d.error) simpan = null; });
   return p;
 }
