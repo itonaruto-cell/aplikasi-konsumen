@@ -13,7 +13,7 @@ const Memuat = () => <p className="px-4 pt-6 text-[14px] text-neutral-500">Memua
 // - owner    : Performa + Cari konsumen (dengan nomor HP) + Aktivitas tim
 // - konsumen : Performa + Cari konsumen (tanpa nomor HP)
 // - tim      : Performa saja
-type Akun = { email: string; name?: string; role: 'owner' | 'spv' | 'konsumen' | 'tim'; perfName?: string | null; rekap?: 'penuh' | 'baca' | '' };
+type Akun = { email: string; name?: string; role: 'owner' | 'spv' | 'konsumen' | 'tim'; perfName?: string | null; rekap?: 'penuh' | 'baca' | ''; hp?: boolean };
 
 export default function Home() {
   const [me, setMe] = useState<Akun | null>(null);

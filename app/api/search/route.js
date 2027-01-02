@@ -1,12 +1,12 @@
 import { verifySession, SESSION_COOKIE } from '../../../lib/session';
-import { getRole, canSeeKonsumen, izinRevisi } from '../../../lib/access';
+import { getRole, canSeeKonsumen, izinHp, izinRevisi } from '../../../lib/access';
 import { bacaDatabase, terapkan } from '../../../lib/koreksi-konsumen';
 import { koreksiAman } from '../../../lib/konsumen-db';
 import { bacaTabel, barisCair, isiCair, kunciSheet1, pembuatKunci, petaCair, TAB_CAIR } from '../../../lib/tarikan-data';
 
 export const dynamic = 'force-dynamic';
 
-// Kolom nomor telepon: hanya dikirim ke akun OWNER. Akun TIM tidak pernah menerima kolom ini.
+// Kolom nomor telepon: hanya dikirim ke owner dan akun bertanda +hp (lihat izinHp).
 const PHONE_COLUMN = /^(NO\.?\s*)?(HP|WA|TELP|TELEPON|TLP|PHONE|HANDPHONE|WHATSAPP)(\s*\d+)?$/i;
 
 // Data konsumen dari tab Sheet1, sudah ditimpa koreksi owner (tab KOREKSI_KONSUMEN).
@@ -36,11 +36,11 @@ export async function GET(request) {
       bacaTabel(TAB_CAIR).catch((err) => { console.error('Gagal membaca tab CAIR:', err); return null; }),
     ]);
     if (!head.length && !cair) return Response.json([]);
-    const owner = role === 'owner';
+    const bolehHp = izinHp(session.email, role);
     const revisi = izinRevisi(session.email, role);
 
     // 2. Tentukan kolom yang boleh dikirim
-    const allowed = head.map((h, i) => ({ h, i })).filter(({ h }) => h && (owner || !PHONE_COLUMN.test(h)));
+    const allowed = head.map((h, i) => ({ h, i })).filter(({ h }) => h && (bolehHp || !PHONE_COLUMN.test(h)));
 
     const cairAda = petaCair(cair);
     const cairIsi = isiCair(cair, head);
@@ -56,20 +56,20 @@ export async function GET(request) {
           // Lengkapi dengan isi tarikan sales (angsuran, tenor, tipe, LTV, dst.) tanpa menimpa data yang sudah ada
           const isi = kunciDari(nilai).map((x) => cairIsi.get(x)).find(Boolean) || {};
           for (const [k, v] of Object.entries(isi)) {
-            if (!owner && PHONE_COLUMN.test(k.trim())) continue;
+            if (!bolehHp && PHONE_COLUMN.test(k.trim())) continue;
             if (!String(obj[k] ?? '').trim()) obj[k] = v;
           }
         }
         if (revisi) {
           obj.__ID = kunci;
-          const tampil = [...dikoreksi].filter(([k]) => owner || !PHONE_COLUMN.test(k.trim()));
+          const tampil = [...dikoreksi].filter(([k]) => bolehHp || !PHONE_COLUMN.test(k.trim()));
           if (tampil.length) obj.__KOREKSI = JSON.stringify(Object.fromEntries(tampil.map(([k, x]) => [k, x.asli])));
         }
         return obj;
       })
       // Konsumen yang sudah cair (tab tarikan sales) dan belum ada di Sheet1 ikut ditambahkan, ditandai __CAIR
       .concat(barisCair(cair, head, kunciSheet1(head, rows))
-        .map((o) => (owner ? o : Object.fromEntries(Object.entries(o).filter(([k]) => !PHONE_COLUMN.test(k.trim()))))))
+        .map((o) => (bolehHp ? o : Object.fromEntries(Object.entries(o).filter(([k]) => !PHONE_COLUMN.test(k.trim()))))))
       .filter((obj) => !query || Object.entries(obj).some(([k, v]) => !k.startsWith('__') && String(v).toLowerCase().includes(query)));
 
     return Response.json(result, { headers: { 'Cache-Control': 'no-store' } });

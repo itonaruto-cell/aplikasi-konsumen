@@ -4,10 +4,10 @@ import { useOverlay } from './overlay';
 import { Ico, Kosong } from './performa/parts';
 
 // Cari Konsumen: database konsumen (khusus owner & peran "konsumen"), gaya sama dengan halaman Performa.
-// Nomor HP hanya tampil untuk owner (server juga menyaringnya).
+// Nomor HP hanya tampil untuk owner & akun yang diberi izin (server juga menyaringnya).
 
 type Row = Record<string, string>;
-type Akun = { email: string; role: 'owner' | 'spv' | 'konsumen' | 'tim' };
+type Akun = { email: string; role: 'owner' | 'spv' | 'konsumen' | 'tim'; hp?: boolean };
 
 /* ---------- Ikon tambahan ---------- */
 const PATHS: Record<string, ReactNode> = {
@@ -130,7 +130,7 @@ function BottomSheet({ onClose, children, z = 'z-40' }: { onClose: () => void; c
 }
 
 export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKey?: number }) {
-  const isOwner = me.role === 'owner';
+  const bolehHp = me.role === 'owner' || !!me.hp;
   const lebar = useLebar();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -151,7 +151,7 @@ export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKe
   // atau salah input di database, jadi ditandai supaya bisa dicek dan dikoreksi
   const petaHp = useMemo(() => {
     const m = new Map<string, Map<string, Row>>();
-    if (!isOwner) return m;
+    if (!bolehHp) return m;
     for (const r of rows) {
       const nama = pick(r, 'NAMA KONSUMEN', 'NAMA'), kn = kunciOrang(nama);
       if (!kn) continue;
@@ -162,15 +162,15 @@ export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKe
       }
     }
     return m;
-  }, [rows, isOwner]);
+  }, [rows, bolehHp]);
   const hpSama = useCallback((r: Row): { hp: string; lain: Row[] }[] => {
-    if (!isOwner) return [];
+    if (!bolehHp) return [];
     const kn = kunciOrang(pick(r, 'NAMA KONSUMEN', 'NAMA'));
     return splitPhones(pick(r, 'NO HP', 'NO. HP', 'HP'))
       .map((hp) => ({ hp, lain: [...(petaHp.get(kunciHp(hp))?.entries() || [])].filter(([k]) => k !== kn).map(([, x]) => x) }))
       .filter((x) => x.lain.length > 0);
-  }, [isOwner, petaHp]);
-  const jumlahHpSama = useMemo(() => (isOwner ? rows.filter((r) => hpSama(r).length > 0).length : 0), [rows, isOwner, hpSama]);
+  }, [bolehHp, petaHp]);
+  const jumlahHpSama = useMemo(() => (bolehHp ? rows.filter((r) => hpSama(r).length > 0).length : 0), [rows, bolehHp, hpSama]);
 
   // Sesudah koreksi tersimpan: perbarui baris di daftar dan di detail
   const pasangKoreksi = (id: string, nilai: Record<string, string>, koreksi: Record<string, string>) => {
@@ -306,7 +306,7 @@ export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKe
         <div className="relative">
           <Ico n="search" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} inputMode="search" aria-label="Cari konsumen"
-            placeholder={isOwner ? 'Nama, nopol, no HP, order no' : 'Nama, nopol, order no'}
+            placeholder={bolehHp ? 'Nama, nopol, no HP, order no' : 'Nama, nopol, order no'}
             className="h-12 w-full rounded-full bg-neutral-100 pl-12 pr-12 text-base outline-none placeholder:text-neutral-500 focus:ring-2 focus:ring-neutral-400 dark:bg-neutral-900" />
           {query && (
             <button onClick={() => setQuery('')} aria-label="Hapus pencarian"
@@ -346,7 +346,7 @@ export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKe
             </button>
           );
         })}
-        {isOwner && jumlahHpSama > 0 && (
+        {bolehHp && jumlahHpSama > 0 && (
           <button onClick={() => setHpSamaSaja((x) => !x)} aria-pressed={hpSamaSaja} className={chip(hpSamaSaja)}>
             No HP sama · {jumlahHpSama}
           </button>
@@ -508,8 +508,8 @@ export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKe
                 </button>
               </div>
 
-              <div className={`mt-5 grid gap-2 ${isOwner ? 'grid-cols-4' : 'grid-cols-2'}`}>
-                {isOwner && (<>
+              <div className={`mt-5 grid gap-2 ${bolehHp ? 'grid-cols-4' : 'grid-cols-2'}`}>
+                {bolehHp && (<>
                   {phones.length > 1 ? (
                     <button onClick={() => setPicker({ kind: 'tel', phones })} className={action}><I n="phone" className="h-6 w-6" />Telepon</button>
                   ) : (
@@ -550,7 +550,7 @@ export default function CariKonsumen({ me, reloadKey = 0 }: { me: Akun; reloadKe
                 );
               })()}
 
-              {isOwner && phones.length > 1 && (
+              {bolehHp && phones.length > 1 && (
                 <div className="mt-4 rounded-2xl border border-neutral-200 p-3 dark:border-neutral-800">
                   <p className="px-1 pb-2 text-[13px] text-neutral-500">Konsumen ini punya {phones.length} nomor HP</p>
                   {phones.map((p, i) => (
